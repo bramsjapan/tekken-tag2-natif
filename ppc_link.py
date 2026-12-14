@@ -391,6 +391,25 @@ def emit_sparse_functions(funcs: dict[int,bytes], entry: int, permit_dynamic=Tru
                     lines.append(f"  for (u32 j=0; j<{n}u; ++j) s->r[{d}u+j]=ppc_load_word(ptrs{i}[j]);")
                 else:
                     lines.append(f"  for (u32 j=0; j<{n}u; ++j) ppc_store_word(ptrs{i}[j],s->r[{d}u+j]);")
+            elif w >> 26 in (50,54,55):
+                op=w>>26
+                load=op==50
+                if op==55 and not a:
+                    raise ValueError("invalid base register for floating update-form store")
+                src=f"s->r[{a}]" if a else "0u"
+                imm=((w&0xffff)^0x8000)-0x8000
+                mode="PPC_READ" if load else "PPC_WRITE"
+                lines += [f"  u32 addr{i}={src}+(u32){imm};",
+                          f"  if (addr{i}&7u) return -1; /* aligned transfer subset */",
+                          f"  u8 *hi{i}=ppc_word(s,addr{i},{mode}), *lo{i}=ppc_word(s,addr{i}+4u,{mode});",
+                          f"  if (!hi{i}||!lo{i}) return -1;"]
+                if load:
+                    lines.append(f"  s->fpr[{d}]=((u64)ppc_load_word(hi{i})<<32)|ppc_load_word(lo{i});")
+                else:
+                    lines += [f"  ppc_store_word(hi{i},(u32)(s->fpr[{d}]>>32));",
+                              f"  ppc_store_word(lo{i},(u32)s->fpr[{d}]);"]
+                if op==55:
+                    lines.append(f"  s->r[{a}]=addr{i};")
             elif w >> 26 == 38:
                 imm=((w&0xffff)^0x8000)-0x8000
                 src=f"s->r[{a}]" if a else "0u"

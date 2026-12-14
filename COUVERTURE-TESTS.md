@@ -28,6 +28,8 @@ Cette liste distingue les cas exécutés, les refus intentionnels et les zones n
 | `check_stb.py` | Écriture de l’octet faible à l’adresse exacte, sans altérer les octets voisins ni les registres ; refus sur destination non accessible, région de secours et bornes. | Pas les autres instructions octet ni les effets des exceptions matérielles. |
 | `check_import_sites.py` | Plage semi-ouverte, noms, types, REL24 avec ou sans lien, références de données et de fonction, symbole ou relocation malformée. | Cartographie statique, sans traçage ni preuve de comportement d’un service. Deux plages du vrai RPX comparées à des relevés indépendants en privé. |
 
+| `check_fpr_transfer.py` | `lfd`, `stfd` et `stfdu` conservent les bits et l’ordre des octets, base mise à jour après stockage uniquement ; refus sans écriture partielle et sans clobber sur zone incomplète. | Transferts 64 bits alignés uniquement ; pas de calcul FPU, de FPSCR ou de comportement matériel des exceptions. |
+
 ## Quelle chaîne utilise quel test ?
 
 - `translate.py` est le prototype autonome pour petits blocs linéaires. `verify-leaf.sh` exécute une addition signée immédiate avec débordement sur 32 bits et vérifie les autres registres. Cela **ne valide pas** les fonctions du RPX ni les deux autres instructions reconnues par ce script.

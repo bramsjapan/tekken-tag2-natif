@@ -1,5 +1,25 @@
 # Journal de sessions — Tekken Tag Tournament 2 natif
 
+## 2026-12-14 — Jalon 33 : la routine de préparation atteint son retour
+
+**Ce qui a été fait :**
+- À partir du même banc isolé que le jalon 32, après les deux allocations, le code réel exécuté inscrit un nouvel élément, transfère deux valeurs brutes de 64 bits, initialise deux mutex de l’objet et complète ses champs. L’épilogue restaure la pile, LR et les registres sauvegardés du cadre reconstruit. Point d’arrêt avant `blr`, pas d’exécution du constructeur complet.
+- L’outil d’Astra A‑03 a identifié les deux imports `OSInitMutex` sur ce chemin ; les relocations et les arguments ont été contrôlés séparément. A‑04 est ouverte pour automatiser la génération répétée des blocs, sans modifier le traducteur.
+
+**Décisions techniques prises et pourquoi :**
+- Ajouter `lfd`, `stfd` et `stfdu` comme transferts de motifs binaires, pas comme calculs sur des `double`. Vérifier les deux mots avant toute écriture et ne modifier le registre de base qu’après un stockage valide. Le banc couvre les transferts alignés seulement.
+- Rejouer l’inscription par le vrai sous-programme traduit. Utiliser les deux mots de configuration du RPX et contrôler le résultat sur le même état invité après la seconde allocation.
+
+**Tests ajoutés/modifiés et ce qu'ils couvrent précisément :**
+- Test synthétique écrit avant l’extension : conservation exacte des bits d’un NaN et du zéro signé, ordre gros-boutiste, alignement, refus d’un accès incomplet ou non autorisé, aucune écriture de demi-mot ni mise à jour de la base si l’écriture échoue. Suite complète réussie.
+- Banc privé x86-64 : deux allocations et deux paires de verrou, maillon inscrit, quatre mots identiques à leur source mémoire, sentinelles intactes, deux mutex initialisés et cadre de retour restauré. L’omission volontaire du second déverrouillage est détectée avant la suite.
+
+**Limites connues / pas encore gérées :**
+- Cadre et état initial du tas reconstruits ; ni exécution continue depuis l’entrée du jeu ni retour du troisième constructeur démontré. Pas de calcul flottant, de FPSCR ni de simulation des exceptions matérielles.
+
+**Prochaine étape prévue :**
+- Raccorder le retour observé au sous-programme appelant, puis reprendre la chaîne du troisième constructeur et identifier le premier obstacle réel suivant.
+
 ## 2026-12-14 — Jalon 32 : deux allocations, nouvel objet et retour vérifiés
 
 **Ce qui a été fait :**

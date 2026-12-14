@@ -30,3 +30,5 @@ Mise à jour à chaque résultat vérifié ; journal et commandes de reproductio
 **Jalon 31 :** le premier appel à l’allocateur interne revient sur le banc après une paire prise/libération du même mutex. Le modèle est sériel. Poursuivre la deuxième allocation, puis la suite du troisième constructeur ; le démarrage sans fenêtre n’est pas encore validé.
 
 **Jalon 32 :** le sous-programme d’allocation termine ses deux demandes et publie le nouvel objet sur un banc isolé repris à l’état du tas attendu. Le démarrage complet reste non validé. Prochaine vérification : reprise du troisième constructeur après ce retour, arrivée au premier transfert via registres flottants.
+
+**Jalon 33 :** la routine préparant l’objet restaure son cadre et atteint l’instruction de retour sur banc isolé. Les transferts via FPR conservent les bits ; le retour intégré du troisième constructeur reste à démontrer.

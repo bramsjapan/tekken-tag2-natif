@@ -2,7 +2,8 @@
 #define TEKKEN_PROTO_PPC_STATE_H
 typedef unsigned int u32;
 typedef unsigned char u8;
-_Static_assert(sizeof(u32) == 4 && (u8)256u == 0, "32-bit words and 8-bit bytes required");
+typedef unsigned long long u64;
+_Static_assert(sizeof(u32) == 4 && sizeof(u64) == 8 && (u8)256u == 0, "32-bit words, 64-bit FPRs and 8-bit bytes required");
 enum { PPC_READ=1u, PPC_WRITE=2u, PPC_MAX_REGIONS=32u };
 typedef struct {
     u8 *bytes;
@@ -14,6 +15,7 @@ typedef struct {
     u32 mem_base, mem_size;
     const PpcRegion *regions;
     u32 region_count;
+    u64 fpr[32]; /* Opaque guest bit patterns, not native double values. */
 } State;
 
 static inline int ppc_valid_map(const State *s) {

@@ -247,3 +247,7 @@ Le banc passe la paire prise/libération et vérifie le retour natif du sous-pro
 ### Jalon 32 : deuxième allocation et retour de la routine
 
 Banc isolé avec état initial du tas reconstruit. Code réel recompilé : les deux allocations se succèdent dans le même état, la seconde est alignée à 32, les quatre opérations de verrou se compensent, le nouveau mutex et son objet sont initialisés, le pointeur est publié et la routine retourne. Le second scénario intercepte une libération volontairement omise avant la publication. La suite du troisième constructeur reste à tester. A‑03 vérifiée sur deux plages du RPX privé et intégrée ; sa sortie n’atteste aucune exécution.
+
+### Jalon 33 : fin de la routine de préparation, sur banc isolé
+
+Après le retour des deux allocations, le banc exécute l’inscription, les deux transferts de 64 bits, les deux initialisations de mutex et les écritures de fin de l’objet. La pile, LR et les non-volatils contrôlés sont restaurés à l’arrêt avant `blr`. Le cadre a été reconstruit pour le banc ; le retour complet du troisième constructeur n’a pas été démontré. Les FPR ne sont utilisés qu’en conteneurs de bits.
