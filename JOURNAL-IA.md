@@ -1,5 +1,26 @@
 # Journal de sessions — Tekken Tag Tournament 2 natif
 
+## 2026-12-14 — Séparer appels et sauts locaux
+
+**Ce qui a été fait :**
+- Vérifié le retour de relecture : les labels internes étaient déjà exclus de la table d’appels, mais il n’existait pas de route distincte pour un saut indirect local. Ajouté cette route au traducteur.
+
+**Décisions techniques prises et pourquoi :**
+- Les appels gardent une table d’entrées appelables. Un saut indirect local utilise une liste de labels autorisés, propre à son site et à sa fonction. Une cible inattendue provoque un échec explicite.
+- Un trampoline ne garantit ni retour ni absence de retour : un trampoline d’appel terminal préserve LR et peut laisser sa destination revenir à l’appelant original. Le résultat de la destination est propagé, pas ignoré.
+
+**Tests ajoutés/modifiés et ce qu’ils couvrent précisément :**
+- Test synthétique écrit avant l’implémentation et constaté en échec. Il vérifie qu’un appel ne peut pas viser un label interne, qu’un saut local accepte son label mais refuse une entrée externe, et qu’un trampoline préserve le mécanisme de retour ou propage l’échec sans laisser reprendre l’appelant.
+
+**Limites connues / pas encore gérées :**
+- Les cibles locales sont déclarées explicitement. Les tables de saut ne sont pas reconnues automatiquement et le traducteur ne prouve pas qu’une fonction est sans retour. Aucun contenu du jeu publié.
+
+**Prochaine étape prévue :**
+- Faire appeler les deux routines déjà validées par la boucle d’initialisation réelle et contrôler l’arrêt au troisième constructeur.
+
+**Question ouverte pour une relecture externe (s’il y en a une) :**
+- Quelle preuve minimale exiger de l’analyse d’un site avant de lui attribuer automatiquement un ensemble fermé de cibles locales ?
+
 ## 2026-12-14 — Deux premiers constructeurs validés
 
 **Ce qui a été fait :**

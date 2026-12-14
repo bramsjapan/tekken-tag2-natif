@@ -64,7 +64,8 @@ def emit_calls(section: bytes, base: int, funcs: dict[int, int], entry: int) -> 
     return emit_sparse_functions(sparse,entry)
 
 def emit_sparse_functions(funcs: dict[int,bytes], entry: int, permit_dynamic=True,
-                          *, checkpoint=False, import_calls=None, checkpoint_skips=(), checkpoint_stops=(), probe_blocked_calls=()) -> str:
+                          *, checkpoint=False, import_calls=None, checkpoint_skips=(), checkpoint_stops=(), probe_blocked_calls=(),
+                          local_jump_targets=None) -> str:
     """Emit C without copying the address gaps between selected functions."""
     if entry not in funcs or len(funcs) > 256 or sum(map(len,funcs.values())) > 65536:
         raise ValueError("invalid entry or outside prototype size limit")
@@ -85,6 +86,10 @@ def emit_sparse_functions(funcs: dict[int,bytes], entry: int, permit_dynamic=Tru
     if blocked and checkpoint:
         raise ValueError("blocked direct calls are for complete-function probes")
     used_blocked=set()
+    local_table={pc:tuple(targets) for pc,targets in (local_jump_targets or {}).items()}
+    if local_table and (checkpoint or not permit_dynamic):
+        raise ValueError("local indirect jumps require dynamic non-checkpoint mode")
+    used_local=set()
     used_hooks=set()
     prev_end = 0
     bodies, edges, dynamic = {}, {}, set()
@@ -104,10 +109,25 @@ def emit_sparse_functions(funcs: dict[int,bytes], entry: int, permit_dynamic=Tru
                 if pc not in skips|stops and (w in (BLR,BCTR,BCTRL) or (w>>26==18 and (w&3) not in (0,1))):
                     raise ValueError("unsupported transfer in checkpoint prefix")
         else:
-            if insns[-1] not in (BLR,BCTR) or any(w in (BLR,BCTR) for w in insns[:-1]):
+            if insns[-1] not in (BLR,BCTR) or any(
+                w==BLR or (w==BCTR and start+4*i not in local_table)
+                for i,w in enumerate(insns[:-1])
+            ):
                 raise ValueError("only a final BLR or BCTR is supported")
             work=insns[:-1]
             returns=True
+        local_sites={}
+        for i,w in enumerate(insns):
+            pc=start+4*i
+            if pc not in local_table or w!=BCTR:
+                continue
+            targets=local_table[pc]
+            if not targets or len(set(targets))!=len(targets) or any(
+                dst%4 or not start<dst<start+nbytes for dst in targets
+            ):
+                raise ValueError("local indirect targets must be aligned labels in the same function")
+            local_sites[i]=tuple((dst,(dst-start)//4) for dst in targets)
+            used_local.add(pc)
         local_branches={}
         for i,w in enumerate(work):
             if start+i*4 in skips|stops:
@@ -125,7 +145,15 @@ def emit_sparse_functions(funcs: dict[int,bytes], entry: int, permit_dynamic=Tru
                 elif not 0<=dest<len(insns):
                     raise ValueError("branch target must stay within this function")
                 local_branches[i]=dest
-        labels=set(local_branches.values())
+        labels=set(local_branches.values()) | {
+            target_i for targets in local_sites.values() for _,target_i in targets
+        }
+        def local_dispatch(i):
+            out=["  switch (s->ctr & 0xfffffffcu) {"]
+            for addr,target_i in local_sites[i]:
+                budget="if (!s->loop_budget) return -2; --s->loop_budget; " if target_i<=i else ""
+                out.append(f"  case 0x{addr:08x}u: {budget}goto L_{target_i};")
+            return out + ["  default: return -3;", "  }"]
         lines, targets = (["  (void)depth;"] if not returns else ["  u32 expected = s->lr;", "  (void)depth;"]), set()
         for i, w in enumerate(work):
             if i in labels:
@@ -140,7 +168,9 @@ def emit_sparse_functions(funcs: dict[int,bytes], entry: int, permit_dynamic=Tru
                 lines.append("  return -8; /* explicitly unimplemented checkpoint path */")
                 continue
             d, a = (w >> 21) & 31, (w >> 16) & 31
-            if i in local_branches:
+            if i in local_sites:
+                lines += local_dispatch(i)
+            elif i in local_branches:
                 dest=local_branches[i]
                 transit = []
                 if dest<=i:
@@ -316,6 +346,8 @@ def emit_sparse_functions(funcs: dict[int,bytes], entry: int, permit_dynamic=Tru
             lines.append(f"L_{terminal_label}: ;")
         if checkpoint and not returns:
             bodies[start] = lines + ["  return 1; /* checkpoint, not guest return */"]
+        elif terminal_label in local_sites:
+            bodies[start] = lines + local_dispatch(terminal_label)
         elif insns[-1] == BCTR:
             dynamic.add(start)
             bodies[start] = lines + ["  if (s->lr != expected) return -1;",
@@ -323,6 +355,8 @@ def emit_sparse_functions(funcs: dict[int,bytes], entry: int, permit_dynamic=Tru
         else:
             bodies[start] = lines + ["  return s->lr == expected ? 0 : -1;"]
         edges[start] = targets
+    if used_local!=set(local_table):
+        raise ValueError("unused local indirect jump site")
     if used_blocked!=blocked:
         raise ValueError("unused blocked direct-call site")
     if used_stops!=stops:
