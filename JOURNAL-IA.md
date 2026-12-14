@@ -1,5 +1,22 @@
 # Journal de sessions — Tekken Tag Tournament 2 natif
 
+## 2026-12-14 — Cadrage B-06 : anticiper les obstacles statiques
+
+**Ce qui a été fait :**
+- Comparé l’aperçu proposé aux outils A‑03, A‑04, A‑07, A‑08 et A‑09 ; défini dans `COLLABORATION.md` un rapport pour les prochaines plages explicitement choisies.
+
+**Décisions techniques prises et pourquoi :**
+- Séparer rejet établi du traducteur, transfert à examiner et cas indéterminé. Ne rien inférer sur les chemins exécutés.
+
+**Tests ajoutés/modifiés et ce qu'ils couvrent précisément :**
+- Aucun à ce stade ; les critères portent notamment sur la distinction entre rejet d’opcode et dépendance de contexte.
+
+**Limites connues / pas encore gérées :**
+- Outil encore à implémenter. Pas de preuve d’atteignabilité, de compilation ou de relance et aucun changement de permissions.
+
+**Prochaine étape prévue :**
+- Atlas réalise B‑06 sur sa branche. Dot vérifiera son utilité sur les prochaines fenêtres privées du jalon 41.
+
 ## 2026-12-14 — B-05 et jalon 41 : lecture de chaîne intégrée sous verrou
 
 **Ce qui a été fait :**
