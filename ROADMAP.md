@@ -8,9 +8,9 @@ Mise à jour à chaque résultat vérifié ; journal et commandes de reproductio
 | 2. Démontrer la chaîne de recompilation | ✅ | Première mini-routine, corrections d’adresses, appels directs, conditions et pile vérifiés. Compilation PE x64 d’un banc inspectée. |
 | 3. Étendre le traducteur et sa mémoire | 🟡 | Boucles, mémoire multizone et appels indirects vers des entrées connues validés ; [audit d’un analyseur Wii U](AUDIT-OUTILS.md) rédigé. Restent notamment les conventions flottantes, les imports système et l’inventaire des instructions manquantes sur du code réel. |
 | 4. Recompiler un premier bloc réel | ✅ | Deux fonctions du RPX Europe v16, reliées par un appel interne confirmé, exécutées sur 4 102 cas Linux x86-64. Premier banc PE x64 réel compilé, non lancé sous Windows. |
-| 5. Démarrer sans fenêtre | ⬜ | Atteindre une étape initiale stable avec imports nécessaires pris en charge : mémoire, fichiers, temps, threads et services de démarrage. |
+| 5. Démarrer sans fenêtre | 🟡 | Préfixe du point d’entrée exécuté via deux services Cafe minimaux ; arrêt avant la première branche. Il reste les chemins d’initialisation et les services suivants. |
 | 6. Afficher le menu | ⬜ | Adaptation GX2, compilation des shaders, gestion des textures et commandes graphiques. Premier menu interactif affiché. |
 | 7. Jouer un combat local | ⬜ | Combat jouable et stable, commandes et audio, puis sauvegarde et rechargement. Finitions et régressions. |
 | 8. Livrer un EXE natif Windows x64 | ⬜ | Exécution réellement vérifiée sous Windows, procédure reproductible à partir d’un dump local, puis Setup.exe, sans inclusion du jeu ni émulateur requis. |
 
-**En cours sur le cloud :** étendre la couverture de l’étape 3 à partir du vrai RPX et préparer l’étape 5. Première priorité : suivre l’entrée du jeu, classer ses appels/imports et traiter la première dépendance concrète. Le fichier d’origine et les résultats contenant du code du jeu ne sont pas dans le dépôt.
+**En cours sur le cloud :** poursuivre le chemin de démarrage qui ne requiert pas le débogueur Wii U. Élargir la couverture du traducteur sur les instructions effectivement rencontrées. Le fichier d’origine et les résultats contenant du code du jeu ne sont pas dans le dépôt.

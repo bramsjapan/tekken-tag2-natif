@@ -63,10 +63,17 @@ def emit_calls(section: bytes, base: int, funcs: dict[int, int], entry: int) -> 
     sparse = {addr: section[addr-base:addr-base+size] for addr,size in funcs.items()}
     return emit_sparse_functions(sparse,entry)
 
-def emit_sparse_functions(funcs: dict[int,bytes], entry: int, permit_dynamic=True) -> str:
+def emit_sparse_functions(funcs: dict[int,bytes], entry: int, permit_dynamic=True,
+                          *, checkpoint=False, import_calls=None) -> str:
     """Emit C without copying the address gaps between selected functions."""
     if entry not in funcs or len(funcs) > 256 or sum(map(len,funcs.values())) > 65536:
         raise ValueError("invalid entry or outside prototype size limit")
+    hooks=dict(import_calls or {})
+    if checkpoint and len(funcs)!=1:
+        raise ValueError("checkpoint mode requires one bounded prefix")
+    if hooks and (not checkpoint or any(not 0<x<=0xffff for x in hooks.values())):
+        raise ValueError("import hooks are only allowed for a bounded checkpoint")
+    used_hooks=set()
     prev_end = 0
     bodies, edges, dynamic = {}, {}, set()
     for start, data in sorted(funcs.items()):
@@ -77,12 +84,17 @@ def emit_sparse_functions(funcs: dict[int,bytes], entry: int, permit_dynamic=Tru
         insns = [w for w, in struct.iter_unpack(">I",data)]
         if not permit_dynamic and any(w in (BCTR,BCTRL) for w in insns):
             raise ValueError(f"unresolved indirect closure in function {start:08x}")
-        if insns[-1] not in (BLR,BCTR) or any(w in (BLR,BCTR) for w in insns[:-1]):
-            raise ValueError("only a final BLR or BCTR is supported")
-        # A local branch can target any instruction boundary, including the final BLR.
-        # Determine labels before emission; we do not emit a runtime dispatcher.
+        if checkpoint:
+            if any(w in (BLR,BCTR,BCTRL) or w>>26==16 or (w>>26==18 and (w&3)!=1)
+                   for w in insns):
+                raise ValueError("checkpoint prefix must be straight-line except bound calls")
+            work=insns
+        else:
+            if insns[-1] not in (BLR,BCTR) or any(w in (BLR,BCTR) for w in insns[:-1]):
+                raise ValueError("only a final BLR or BCTR is supported")
+            work=insns[:-1]
         local_branches={}
-        for i,w in enumerate(insns[:-1]):
+        for i,w in enumerate(work):
             op=w>>26
             if op==16 or (op==18 and not (w&1)):
                 if w&2 or (op==16 and (w&1 or ((w>>21)&31) not in (4,5,12,13,16,17,18,19))):
@@ -94,8 +106,8 @@ def emit_sparse_functions(funcs: dict[int,bytes], entry: int, permit_dynamic=Tru
                     raise ValueError("branch target must stay within this function")
                 local_branches[i]=dest
         labels=set(local_branches.values())
-        lines, targets = ["  u32 expected = s->lr;", "  (void)depth;"], set()
-        for i, w in enumerate(insns[:-1]):
+        lines, targets = (["  (void)depth;"] if checkpoint else ["  u32 expected = s->lr;", "  (void)depth;"]), set()
+        for i, w in enumerate(work):
             if i in labels:
                 lines.append(f"L_{i}: ;")
             pc = start + i * 4
@@ -137,6 +149,14 @@ def emit_sparse_functions(funcs: dict[int,bytes], entry: int, permit_dynamic=Tru
                     f"  s->cr = (s->cr & ~0x{(15<<shift):08x}u) | (bits{i} << {shift});",
                 ])
             elif (w & 0xfc000003) == 0x48000001:
+                if checkpoint:
+                    if pc not in hooks:
+                        raise ValueError(f"unbound checkpoint call at {pc:08x}")
+                    used_hooks.add(pc)
+                    lines += [f"  s->lr = 0x{(pc+4)&U32:08x}u;",
+                              f"  int status{i} = guest_import(s, {hooks[pc]}u);",
+                              f"  if (status{i}) return status{i};"]
+                    continue
                 delta = ((w & 0x03fffffc) ^ 0x02000000) - 0x02000000
                 target = (pc + delta) & U32
                 if target not in funcs:
@@ -177,6 +197,9 @@ def emit_sparse_functions(funcs: dict[int,bytes], entry: int, permit_dynamic=Tru
                     lines.append(f"  ppc_store_word(ptr{i}, s->r[{d}]);")
                 if update:
                     lines.append(f"  s->r[{a}] = addr{i};")
+            elif (w & 0xfc0007ff) == 0x7c000378:
+                b=(w>>11)&31
+                lines.append(f"  s->r[{a}] = s->r[{d}] | s->r[{b}];")
             elif w >> 26 == 14:
                 imm = ((w & 0xffff) ^ 0x8000) - 0x8000
                 src = f"s->r[{a}]" if a else "0u"
@@ -185,13 +208,17 @@ def emit_sparse_functions(funcs: dict[int,bytes], entry: int, permit_dynamic=Tru
                 raise ValueError(f"unsupported opcode at {pc:08x}")
         if len(insns)-1 in labels:
             lines.append(f"L_{len(insns)-1}: ;")
-        if insns[-1] == BCTR:
+        if checkpoint:
+            bodies[start] = lines + ["  return 1; /* checkpoint, not guest return */"]
+        elif insns[-1] == BCTR:
             dynamic.add(start)
             bodies[start] = lines + ["  if (s->lr != expected) return -1;",
                                      "  return dispatch_known(s, s->ctr, depth);"]
         else:
             bodies[start] = lines + ["  return s->lr == expected ? 0 : -1;"]
         edges[start] = targets
+    if used_hooks!=set(hooks):
+        raise ValueError("unused checkpoint import binding")
     seen, active = set(), set()
     def visit(addr):
         if addr in active:
@@ -216,6 +243,8 @@ def emit_sparse_functions(funcs: dict[int,bytes], entry: int, permit_dynamic=Tru
         # Only known guest function *entries* can become native C calls.
         reachable.update(bodies)
     out = ['#include "ppc_state.h"']
+    if used_hooks:
+        out.append("extern int guest_import(State *s, u32 id);")
     out += [f"static int f_{addr:08x}(State *s, u32 depth);" for addr in sorted(reachable)]
     if needs_dispatch:
         out += ["static int dispatch_known(State *s, u32 target, u32 depth) {",
