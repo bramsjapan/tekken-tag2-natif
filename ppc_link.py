@@ -65,7 +65,8 @@ def emit_calls(section: bytes, base: int, funcs: dict[int, int], entry: int) -> 
 
 def emit_sparse_functions(funcs: dict[int,bytes], entry: int, permit_dynamic=True,
                           *, checkpoint=False, import_calls=None, checkpoint_skips=(), checkpoint_stops=(), probe_blocked_calls=(),
-                          local_jump_targets=None, linked_call_targets=None) -> str:
+                          local_jump_targets=None, linked_call_targets=None,
+                          checkpoint_back_edges=False, checkpoint_indirect_calls=None) -> str:
     """Emit C without copying the address gaps between selected functions."""
     if entry not in funcs or len(funcs) > 256 or sum(map(len,funcs.values())) > 65536:
         raise ValueError("invalid entry or outside prototype size limit")
@@ -98,6 +99,13 @@ def emit_sparse_functions(funcs: dict[int,bytes], entry: int, permit_dynamic=Tru
         raise ValueError("empty, duplicate or unknown indirect call target")
     used_linked=set()
     used_hooks=set()
+    indirect_hooks=dict(checkpoint_indirect_calls or {})
+    if (indirect_hooks or checkpoint_back_edges) and not checkpoint:
+        raise ValueError("probe loop and probe callbacks require checkpoint mode")
+    if any(not 0<target<=U32 or target%4 or not 0<slot<=0xffff
+           for target,slot in indirect_hooks.values()):
+        raise ValueError("invalid bounded indirect binding")
+    used_indirect_hooks=set()
     prev_end = 0
     bodies, edges, dynamic = {}, {}, set()
     for start, data in sorted(funcs.items()):
@@ -113,7 +121,7 @@ def emit_sparse_functions(funcs: dict[int,bytes], entry: int, permit_dynamic=Tru
             work=insns[:-1] if returns else insns
             for i,w in enumerate(work):
                 pc=start+i*4
-                if pc not in skips|stops and (w in (BLR,BCTR,BCTRL) or (w>>26==18 and (w&3) not in (0,1))):
+                if pc not in skips|stops and (w in (BLR,BCTR) or (w==BCTRL and pc not in indirect_hooks) or (w>>26==18 and (w&3) not in (0,1))):
                     raise ValueError("unsupported transfer in checkpoint prefix")
         else:
             if insns[-1] not in (BLR,BCTR) or any(
@@ -147,7 +155,7 @@ def emit_sparse_functions(funcs: dict[int,bytes], entry: int, permit_dynamic=Tru
                 disp=((w&mask)^sign)-sign
                 dest=i+disp//4
                 if checkpoint:
-                    if not i<dest<=len(insns):
+                    if not (0<=dest<=len(insns) and (dest>i or checkpoint_back_edges)):
                         raise ValueError("checkpoint branch must stay forward within prefix")
                 elif not 0<=dest<len(insns):
                     raise ValueError("branch target must stay within this function")
@@ -203,13 +211,15 @@ def emit_sparse_functions(funcs: dict[int,bytes], entry: int, permit_dynamic=Tru
                 bit=31-((w>>16)&31)
                 expected_bit=((w>>21)&8)>>3
                 lines.append(f"  if (((s->cr >> {bit}) & 1u) == {expected_bit}u) return s->lr == expected ? 0 : -1;")
-            elif (w & 0xfc6007ff) == 0x7c000040:
-                # cmplw BF,RA,RB; L=1 and reserved bits are rejected.
+            elif (w & 0xfc6007ff) in (0x7c000040,0x7c000000):
+                # cmpw and cmplw; L=1 and reserved bits are rejected.
                 b=(w>>11)&31
                 field=(w>>23)&7
                 shift=(7-field)*4
-                lines += [f"  u32 bits{i} = (s->r[{a}] < s->r[{b}] ? 8u : "
-                          f"s->r[{a}] > s->r[{b}] ? 4u : 2u) | (s->xer >> 31);",
+                xor=" ^ 0x80000000u" if (w&0xfc6007ff)==0x7c000000 else ""
+                left,right=f"(s->r[{a}]{xor})",f"(s->r[{b}]{xor})"
+                lines += [f"  u32 bits{i} = ({left} < {right} ? 8u : "
+                          f"{left} > {right} ? 4u : 2u) | (s->xer >> 31);",
                           f"  s->cr = (s->cr & ~0x{(15<<shift):08x}u) | (bits{i} << {shift});"]
             elif w>>26 in (10,11):
                 if w & 0x00600000:
@@ -251,6 +261,13 @@ def emit_sparse_functions(funcs: dict[int,bytes], entry: int, permit_dynamic=Tru
                 lines += [f"  s->lr = 0x{(pc+4)&U32:08x}u;",
                           f"  int status{i} = f_{target:08x}(s, depth);",
                           f"  if (status{i}) return status{i};"]
+            elif w == BCTRL and pc in indirect_hooks:
+                target,slot=indirect_hooks[pc]
+                used_indirect_hooks.add(pc)
+                lines += [f"  s->lr = 0x{(pc+4)&U32:08x}u;",
+                          f"  if ((s->ctr & 0xfffffffcu) != 0x{target:08x}u) return -3;",
+                          f"  int status{i} = guest_import(s, {slot}u);",
+                          f"  if (status{i}) return status{i};"]
             elif w == BCTRL and pc in linked:
                 used_linked.add(pc)
                 targets.update(linked[pc])
@@ -274,6 +291,24 @@ def emit_sparse_functions(funcs: dict[int,bytes], entry: int, permit_dynamic=Tru
                 lines.append(f"  s->r[{d}] = s->ctr;")
             elif (w & 0xfc1fffff) == 0x7c0903a6:
                 lines.append(f"  s->ctr = s->r[{d}];")
+            elif (w & 0xfc0007ff) == 0x7c000214:
+                b=(w>>11)&31
+                lines.append(f"  s->r[{d}] = s->r[{a}] + s->r[{b}];")
+            elif (w & 0xfc00fffe) == 0x7c0000d0:
+                # neg with OE=0; unsigned subtraction preserves PPC32 wrap, including INT_MIN.
+                lines.append(f"  s->r[{d}] = 0u - s->r[{a}];")
+                if w&1:
+                    lines += [f"  u32 cr0_{i} = (s->r[{d}] & 0x80000000u ? 8u : s->r[{d}] ? 4u : 2u) | (s->xer >> 31);",
+                              f"  s->cr = (s->cr & 0x0fffffffu) | (cr0_{i} << 28);"]
+            elif (w & 0xfc0007ff) == 0x7c00016e:
+                b=(w>>11)&31
+                if not a:
+                    raise ValueError("invalid base register for indexed update-form store")
+                lines += [f"  u32 addr{i} = s->r[{a}] + s->r[{b}];",
+                          f"  u8 *ptr{i} = ppc_word(s, addr{i}, PPC_WRITE);",
+                          f"  if (!ptr{i}) return -1;",
+                          f"  ppc_store_word(ptr{i}, s->r[{d}]);",
+                          f"  s->r[{a}] = addr{i};"]
             elif (w & 0xfc0007ff) == 0x7c00002e:
                 b=(w>>11)&31
                 src=f"s->r[{a}]" if a else "0u"
@@ -382,6 +417,8 @@ def emit_sparse_functions(funcs: dict[int,bytes], entry: int, permit_dynamic=Tru
         raise ValueError("unused checkpoint stop address")
     if used_skips!=skips:
         raise ValueError("unused checkpoint skip address")
+    if used_indirect_hooks!=set(indirect_hooks):
+        raise ValueError("unused bounded indirect call binding")
     if used_hooks!=set(hooks):
         raise ValueError("unused checkpoint import binding")
     seen, active = set(), set()
@@ -408,7 +445,7 @@ def emit_sparse_functions(funcs: dict[int,bytes], entry: int, permit_dynamic=Tru
         # Only known guest function *entries* can become native C calls.
         reachable.update(bodies)
     out = ['#include "ppc_state.h"']
-    if used_hooks:
+    if used_hooks or used_indirect_hooks:
         out.append("extern int guest_import(State *s, u32 id);")
     out += [f"static int f_{addr:08x}(State *s, u32 depth);" for addr in sorted(reachable)]
     if needs_dispatch:

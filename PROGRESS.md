@@ -205,3 +205,10 @@ Reproduire : `python3 -B tests/check_link.py -v` ; ajouter `CHECK_WINDOWS=1` pou
 - L’allocateur borné du banc réserve des octets dans une vraie zone mémoire invitée. Le chemin froid obtient un bloc de 204 octets aligné à 8 et suit sa branche de succès jusque dans la routine qui le reçoit. Le banc d’épuisement produit zéro sans bloc actif ; le code du jeu prend la voie d’échec, écrit zéro et restaure pile et LR jusqu’au point de contrôle avant retour.
 - Test synthétique écrit d’abord en échec puis passé : alignement, absence de chevauchement, régions et permissions, épuisement, libération invalide ou double, réutilisation et bord de l’espace invité. Régression : 40 tests.
 - Le banc raccorde explicitement des fragments natifs et maintient l’état invité. Ce n’est ni le vrai allocateur Wii U ni un retour continu du troisième constructeur. La prochaine cible est le corps de la routine qui reçoit le bloc.
+
+## 14 décembre 2026 · Jalon 26 — Quatre rappels sur le chemin froid, puis OSInitMutex
+
+- Le parcours du banc garde le même état après allocation ; la routine réceptrice aligne la pile, pose deux drapeaux et enregistre un objet. Un sous-programme poursuit une vraie boucle traduite, qui appelle quatre fois la cible prévue, avec un pas de 3 604 octets. Le banc compare les objets remis à zéro et un témoin adjacent non modifié, puis vérifie la restauration de la pile.
+- Les relocations confirment l’import suivant `coreinit::OSInitMutex`. Le banc observe l’adresse attendue, sans exécuter l’import. La provenance de la disposition mémoire du mutex doit être recoupée.
+- Le traducteur ajoute `neg` sans OE, `stwux`, `add` sans mise à jour des indicateurs, `cmpw` et une boucle bornée avec rappel explicitement lié. Les nouveaux tests sont d’abord en échec, puis la suite passe (42 tests). Les bancs du jeu restent privés.
+- La règle de continuité du verrou et son test négatif sont inchangés : une seule instance d’état, raccords explicites entre fragments. Seule la boucle locale des quatre objets a été exécutée sans découpage par itération. Pas de retour complet du troisième constructeur.

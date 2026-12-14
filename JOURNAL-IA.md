@@ -1,5 +1,28 @@
 # Journal de sessions — Tekken Tag Tournament 2 natif
 
+## 2026-12-14 — Quatre objets initialisés, arrêt au mutex
+
+**Ce qui a été fait :**
+- Le bloc de 204 octets obtenu au jalon précédent déclenche une autre initialisation. La routine qui le reçoit aligne sa pile, met à jour deux drapeaux et enregistre un objet. Plus loin, la vraie boucle PowerPC recompilée appelle quatre fois la routine de construction, aux adresses attendues espacées de 3 604 octets. Les quatre objets sont remis à zéro ; la sentinelle située juste après est intacte. La boucle restaure sa pile.
+- Le banc rejoint ensuite l’appel suivant, identifié par la relocation du RPX : `coreinit::OSInitMutex`. Il vérifie l’adresse du mutex mais s’arrête avant l’appel.
+
+**Décisions techniques prises et pourquoi :**
+- Regrouper les quatre rappels du tableau dans la vraie boucle traduite, pas les relancer manuellement un par un. Le banc vérifie une destination exacte, avec un budget de boucle et arrêt sur toute cible inattendue.
+- **État du verrou :** les deux premiers constructeurs sont appelés par la vraie boucle d’initialisation. Pour le troisième, le test conserve un seul état invité et un seul verrou modèle, mais certains transferts entre fragments sont encore explicites. Une libération omise est détectée avant la suite. On ne déduit rien de définitif sur `r3 = 2` dans le `coreinit` Nintendo.
+
+**Tests ajoutés/modifiés et ce qu’ils couvrent précisément :**
+- Tests d’abord en échec, puis réussis pour négation PPC32, écriture indexée avec mise à jour, comparaison signée et rappel exact dans une boucle bornée. Échec sur mauvais rappel ou budget épuisé.
+- Banc privé Linux x86‑64 : ordonnancement des quatre rappels, pas entre adresses et zone écrite, sentinelle après la zone, retour de la boucle, emplacement du mutex ; les cas d’épuisement du tas et de libération manquante restent vérifiés.
+
+**Limites connues / pas encore gérées :**
+- La boucle locale des quatre objets est continue. Le troisième constructeur dans son ensemble reste lié par points de contrôle et ne revient pas encore via la boucle de démarrage. Aucun modèle d’`OSInitMutex` n’a été utilisé ici.
+
+**Prochaine étape prévue :**
+- Vérifier le contrat et la disposition de l’objet `OSMutex` avant de modéliser cette initialisation.
+
+**Question ouverte pour une relecture externe (s’il y en a une) :**
+- Pour `coreinit::OSInitMutex` sur Wii U : quelles sources indépendantes concordent sur la taille et la disposition d’`OSMutex`, les champs modifiés par l’appel et l’initialisation de sa file d’attente ? Distinguer les champs confirmés des suppositions et proposer un test minimal, sans écrire d’implémentation.
+
 ## 2026-12-14 — Première allocation dans une mémoire invitée réelle du banc
 
 **Ce qui a été fait :**

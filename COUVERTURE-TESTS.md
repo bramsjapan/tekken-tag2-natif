@@ -15,6 +15,7 @@ Cette liste distingue les cas exécutés, les refus intentionnels et les zones n
 | `check_ghs_probe.py` | Acquisition et récursion du modèle, propriétaire concurrent rejeté, libération non autorisée, retour à zéro puis réacquisition, débordement et registres inchangés. | Pas de concurrence réelle, d’ordonnancement ou de parité avec le binaire Nintendo. |
 | `check_ghs_trace.py` | Vérifie l’ordre, l’acteur et la profondeur après chaque événement ; rejette une libération manquante après récursion, un mauvais propriétaire, un appel réordonné et une remise à zéro entre événements. | Ne démontre pas la concurrence réelle ni la compatibilité Nintendo ; le chemin du jeu est testé dans un banc privé distinct. |
 | `check_heap_probe.py` | Arène mappée, alignements et blocs distincts, épuisement, libération à l’adresse de départ uniquement, réutilisation, droits et limite 32 bits. | Pas de concurrence, d’allocation depuis la fin du tas ni de parité complète du gestionnaire Nintendo. |
+| `check_arithmetic_update.py`, `check_bounded_callback.py` | Négation 32 bits signée et INT_MIN, préservation XER, CR0, stockage de l’ancienne valeur avant mise à jour de la base, refus sur mémoire non writable ; boucle avec comparaison signée, rappel déclaré, adresse différente refusée et budget épuisé. | Pas les variantes avec détection de dépassement OE ni toutes les formes de branchements et rappels. |
 
 ## Quelle chaîne utilise quel test ?
 
