@@ -175,3 +175,9 @@ Reproduire : `python3 -B tests/check_link.py -v` ; ajouter `CHECK_WINDOWS=1` pou
 
 - Deux fragments natifs du jeu, testés séparément entre le retour d’acquisition et l’appel de libération, lisent et mettent à jour chacun leur compteur. Le banc couvre la valeur initiale du RPX, un compteur positif, la limite positive signée et une sentinelle négative. Il vérifie l’écriture et le drapeau de branche, puis s’arrête au même relais de libération dans les deux cas.
 - Ni l’acquisition ni la libération n’ont été exécutées ou remplacées ; la boucle principale reste arrêtée au verrou. Les branches après libération et le retour du constructeur restent à traduire. La contre-expertise a été proposée dans [COLLABORATION.md](COLLABORATION.md), sans chevauchement avec le traçage du jeu.
+
+## 14 décembre 2026 · Jalon 21 — Modèle borné d’acquisition et de libération
+
+- Le [manuel MULTI v2021.1](https://community.renesas.com/cfs-file/__key/communityserver-discussions-components-files/259/0576.build_5F00_v800.pdf#page=986) corrobore la signature sans argument et la récursion sur V850/RH850. Cela reste une hypothèse étayée pour Wii U : le RPX charge explicitement 2 avant les relais, sans prouver que l’import le lit.
+- Le test synthétique, écrit avant le modèle, vérifie propriété, récursion, libération et absence de modification des registres. Le modèle est volontairement sériel et rejette la contention. Les 38 tests passent.
+- Le banc privé appelle le modèle via les deux vrais relais d’import, encadre chacun des deux fragments de mise à jour, et vérifie que le verrou revient à l’état libre. Les frontières sont reliées explicitement dans le banc : ni le verrou du binaire Nintendo ni la boucle complète n’ont été exécutés.

@@ -1,5 +1,24 @@
 # Journal de sessions — Tekken Tag Tournament 2 natif
 
+## 2026-12-14 — Modèle borné du verrou pour le banc de démarrage
+
+**Ce qui a été fait :**
+- Vérifié le passage signalé dans le [manuel Green Hills MULTI v2021.1](https://community.renesas.com/cfs-file/__key/communityserver-discussions-components-files/259/0576.build_5F00_v800.pdf#page=986). Il documente un verrou global récursif sans paramètres sur V850/RH850. C’est une corroboration de decaf, pas la preuve du comportement du binaire Wii U.
+- Implémenté un modèle de banc à verrou global récursif. Les deux relais d’acquisition et de libération pris dans le RPX encadrent chacun leur fragment réel de mise à jour sur ce banc.
+
+**Décisions techniques prises et pourquoi :**
+- Le modèle distingue son propriétaire et la profondeur, n’utilise pas r3 et refuse la contention au lieu de simuler un ordonnanceur. Tekken charge 2 dans r3 avant les relais ; on ne déduit pas de ce seul fait que l’import le consomme. La console d’origine n’a pas été modélisée intégralement.
+
+**Tests ajoutés/modifiés et ce qu’ils couvrent précisément :**
+- Nouveau test synthétique écrit avant l’implémentation : acquisition, récursion, propriétaire concurrent rejeté, mauvais déverrouillage, dernier déverrouillage, réacquisition, débordement de profondeur et conservation des registres.
+- Banc privé Linux x86‑64 : les deux relais du RPX appellent notre modèle autour de deux fragments vérifiés, puis la profondeur revient à zéro. Les fragments sont reliés explicitement par le banc, pas par une exécution ininterrompue du troisième constructeur.
+
+**Limites connues / pas encore gérées :**
+- Pas de vrai ordonnancement, de blocage en cas de contention ni de traitement des interruptions. Le modèle n’est pas branché à la boucle réelle. Le comportement précis de la version Nintendo de `coreinit` reste non vérifié.
+
+**Prochaine étape prévue :**
+- Tracer le chemin froid après libération et fermer les dépendances avant de lier le retour complet du constructeur.
+
 ## 2026-12-14 — Recherche répartie et écriture entre les deux appels vérifiée
 
 **Ce qui a été fait :**
