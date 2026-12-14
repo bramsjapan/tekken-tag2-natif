@@ -156,6 +156,20 @@ def emit_sparse_functions(funcs: dict[int,bytes], entry: int, permit_dynamic=Tru
                     lines.append(f"  if ({condition}) {{ {jump} }}")
                 else:
                     lines.append(f"  {jump}")
+            elif (w & 0xfc00ffff) == 0x4c000020 and ((w>>21)&31) in (4,5,12,13):
+                if not returns:
+                    raise ValueError("conditional LR return without a return contract")
+                bit=31-((w>>16)&31)
+                expected_bit=((w>>21)&8)>>3
+                lines.append(f"  if (((s->cr >> {bit}) & 1u) == {expected_bit}u) return s->lr == expected ? 0 : -1;")
+            elif (w & 0xfc6007ff) == 0x7c000040:
+                # cmplw BF,RA,RB; L=1 and reserved bits are rejected.
+                b=(w>>11)&31
+                field=(w>>23)&7
+                shift=(7-field)*4
+                lines += [f"  u32 bits{i} = (s->r[{a}] < s->r[{b}] ? 8u : "
+                          f"s->r[{a}] > s->r[{b}] ? 4u : 2u) | (s->xer >> 31);",
+                          f"  s->cr = (s->cr & ~0x{(15<<shift):08x}u) | (bits{i} << {shift});"]
             elif w>>26 in (10,11):
                 if w & 0x00600000:
                     raise ValueError("only 32-bit compare-immediate is supported")
@@ -218,6 +232,19 @@ def emit_sparse_functions(funcs: dict[int,bytes], entry: int, permit_dynamic=Tru
                 src=f"s->r[{d}]"
                 expr=f"(({src} << {sh}) | ({src} >> {32-sh}))" if sh else src
                 lines.append(f"  s->r[{a}] = {expr} & 0x{mask:08x}u;")
+            elif w >> 26 == 47:
+                # Validate the complete guest address span before writing.
+                imm=((w&0xffff)^0x8000)-0x8000
+                src=f"s->r[{a}]" if a else "0u"
+                n=32-d
+                lines += [f"  u32 block{i} = {src} + (u32){imm};",
+                          f"  if (block{i} > 0x{0xffffffff-4*(n-1):08x}u) return -1;",
+                          f"  u8 *ptrs{i}[{n}];",
+                          f"  for (u32 j=0; j<{n}u; ++j) {{",
+                          f"    ptrs{i}[j]=ppc_word(s,block{i}+4u*j,PPC_WRITE);",
+                          f"    if (!ptrs{i}[j]) return -1;",
+                          "  }",
+                          f"  for (u32 j=0; j<{n}u; ++j) ppc_store_word(ptrs{i}[j],s->r[{d}u+j]);"]
             elif w >> 26 in (32, 33, 36, 37):
                 op=w>>26
                 update=op in (33,37)
@@ -237,9 +264,12 @@ def emit_sparse_functions(funcs: dict[int,bytes], entry: int, permit_dynamic=Tru
                     lines.append(f"  ppc_store_word(ptr{i}, s->r[{d}]);")
                 if update:
                     lines.append(f"  s->r[{a}] = addr{i};")
-            elif (w & 0xfc0007ff) == 0x7c000378:
+            elif (w & 0xfc0007fe) == 0x7c000378:
                 b=(w>>11)&31
                 lines.append(f"  s->r[{a}] = s->r[{d}] | s->r[{b}];")
+                if w&1:
+                    lines += [f"  u32 cr0_{i} = (s->r[{a}] & 0x80000000u ? 8u : s->r[{a}] ? 4u : 2u) | (s->xer >> 31);",
+                              f"  s->cr = (s->cr & 0x0fffffffu) | (cr0_{i} << 28);"]
             elif w >> 26 in (12,13):
                 imm=((w&0xffff)^0x8000)-0x8000
                 lines += [f"  u32 lhs{i} = s->r[{a}];",
