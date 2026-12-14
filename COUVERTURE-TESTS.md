@@ -48,6 +48,8 @@ Cette liste distingue les cas exécutés, les refus intentionnels et les zones n
 | `check_entry_prefix.py` | Raccords autorisés du premier bloc, vérification des arguments des imports modélisés, refus des raccordements non déclarés ou inutilisés. | Services synthétiques ; pas de parité Nintendo. |
 | `check_group.py` | Sélection de la fermeture des appels, empreinte du RPX, cibles absentes ou incohérentes, relocalisation non résolue et adresses invalides. | Pas de garantie pour l’ensemble du jeu ou les appels indirects. |
 
+| `check_heap_stress.py` | Oracle indépendant : fragmentation et alignement, saturation des 32 emplacements malgré de la mémoire libre, réallocation et 2 048 opérations déterministes, conservation de l’inventaire des blocs et absence de chevauchement. | Modèle sériel synthétique uniquement ; pas de parité du gestionnaire Nintendo. |
+
 ## Quelle chaîne utilise quel test ?
 
 - `translate.py` est le prototype autonome pour petits blocs linéaires. `verify-leaf.sh` exécute une addition signée immédiate avec débordement sur 32 bits et vérifie les autres registres. Cela **ne valide pas** les fonctions du RPX ni les deux autres instructions reconnues par ce script.

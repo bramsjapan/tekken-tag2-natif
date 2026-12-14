@@ -291,3 +291,7 @@ Sur le banc privé, le même objet construit à froid est réutilisé : le garde
 ### A-08 : diagnostic explicite et optionnel
 
 `emit_sparse_functions(..., checkpoint=True, checkpoint_diagnostics=True)` peut signaler au banc le PC, la catégorie et le statut des arrêts couverts. C par défaut et résultats du banc inchangés ; trois tests différentiels et suite Linux complète passés. Sur un bloc réel du jalon 38, comparaison indépendante avec échec de hook injecté puis arrêt volontaire. Rien n’est relancé automatiquement.
+
+### Assurance qualité B-01 : stress du tas synthétique
+
+Fragmentation, double contrainte alignement/capacité de table et séquence déterministe d’allocations/libérations sont vérifiées par une carte d’occupation indépendante. Suite complète : 111 tests. Aucun défaut reproduit par ces essais et aucun changement de modèle. Le dernier jalon de démarrage reste le jalon 38.

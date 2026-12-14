@@ -146,7 +146,7 @@ Ne pas publier d’artefacts provenant du jeu. Avant de coder, réutiliser les o
 
 ## Mission Atlas B-01 · Tester le tas synthétique sous pression
 
-**État :** périmètre validé, transmis via Bryanfury. **Base :** `b2f774d8bde854a9ee3c2d073a324980b598db7e`. **Branche :** `atlas` uniquement.
+**État :** [PR #8](https://github.com/bramsjapan/tekken-tag2-natif/pull/8) intégrée après relecture de `32dd14d` et validation Linux de la suite complète. **Base :** `b2f774d8bde854a9ee3c2d073a324980b598db7e`. **Branche :** `atlas` uniquement.
 
 | Point | Périmètre |
 | --- | --- |
@@ -155,3 +155,14 @@ Ne pas publier d’artefacts provenant du jeu. Avant de coder, réutiliser les o
 | Contrôle indépendant | Vérifier les chevauchements avec un oracle indépendant, par exemple une carte d’occupation octet par octet. `check_heap_probe.py` couvre déjà alignement simple, épuisement, refus et une réutilisation. Distinguer une hypothèse non documentée d’un comportement réellement incorrect. |
 | Livraison | Une PR depuis `atlas` avec commandes, cas couverts, résultats effectivement exécutés et limites. Si un écart est reproduit, laisser la correction du modèle à Dot. Aucun fichier du jeu nécessaire. |
 | Non-doublon | Dot garde le chemin principal du démarrage. Aucun chantier Astra ouvert ne couvre ces tests. B‑02 (mutex) et B‑03 (CR/branches) ne démarrent pas sur cet accord. |
+
+## Mission Atlas B-02 · États limites du modèle de mutex
+
+**État :** périmètre validé, transmis via Bryanfury. **Base :** `1ad7259cfc12a9ca62ad321c1aa4bfcc45eccbf4`. **Branche :** `atlas` uniquement.
+
+| Point | Périmètre |
+| --- | --- |
+| Objectif | Éprouver le modèle sériel `cafe_mutex_pair_probe` : récursion à la limite du compteur signé, refus au-delà, états propriétaire/profondeur incohérents, recouvrement des deux objets invités, accès en lecture seule. |
+| Fichier autorisé | Ajouter uniquement `tests/check_mutex_stress.py`. Ne modifier ni le modèle, ni les tests existants, ni le traducteur, ni `main` ou `astra`. |
+| Contrôle indépendant | Comparer les deux zones et les champs utiles de l’état invité avant/après chaque refus ; confirmer que libérer depuis la profondeur maximale décrémente sans vider la liste. Ne pas répéter les seuls cas ordinaires déjà couverts par `check_mutex_pair.py`. |
+| Non-doublon et livraison | Aucun RPX nécessaire. Dot reste sur le compteur du chemin natif ; ne pas retracer ou implémenter les services Nintendo. Une PR de tests, avec les résultats réellement exécutés et les limites. Aucun changement de modèle dans cette mission. |

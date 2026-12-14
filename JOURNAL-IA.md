@@ -1,5 +1,22 @@
 # Journal de sessions — Tekken Tag Tournament 2 natif
 
+## 2026-12-14 — B-01 : stress du modèle sériel de tas vérifié
+
+**Ce qui a été fait :**
+- Relu et intégré la [PR d’Atlas](https://github.com/bramsjapan/tekken-tag2-natif/pull/8). Elle ne change que les tests. La carte d’occupation Python sert d’oracle indépendant de l’algorithme d’allocation en C.
+
+**Décisions techniques prises et pourquoi :**
+- Couvrir les trous non utilisables selon l’alignement, la saturation des 32 emplacements avec des octets encore libres, la réallocation et la succession des opérations. Le banc doit vérifier absence de chevauchement et cohérence de la liste des blocs vivants, sans imposer un ordre de sélection non documenté.
+
+**Tests ajoutés/modifiés et ce qu'ils couvrent précisément :**
+- Trois tests ciblés réussis et suite Linux complète : 111/111. Deux perturbations isolées dans des copies temporaires, jamais commitées, sont détectées : omission de l’alignement et retour d’un pointeur déjà occupé.
+
+**Limites connues / pas encore gérées :**
+- Uniquement le modèle sériel synthétique. Aucun comportement Nintendo déduit, ni exécution Windows, ni avancée du troisième constructeur.
+
+**Prochaine étape prévue :**
+- Atlas traite les états limites du modèle d’OSMutex (B‑02). Dot reprend le chemin du jalon 38 côté démarrage.
+
 ## 2026-12-14 — A-08 : les diagnostics localisent les arrêts sans changer le résultat
 
 **Ce qui a été fait :**
