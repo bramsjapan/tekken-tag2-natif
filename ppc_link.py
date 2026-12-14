@@ -65,11 +65,52 @@ def emit_calls(section: bytes, base: int, funcs: dict[int, int], entry: int) -> 
         insns = [w for w, in struct.iter_unpack(">I", section[start-base:prev_end-base])]
         if insns[-1] != BLR or BLR in insns[:-1]:
             raise ValueError("only a final BLR is supported")
+        # A forward local branch can target any instruction boundary, including the final BLR.
+        # Determine labels before emission; we do not emit a runtime dispatcher.
+        local_branches={}
+        for i,w in enumerate(insns[:-1]):
+            op=w>>26
+            if op==16 or (op==18 and not (w&1)):
+                if w&2 or (op==16 and (w&1 or ((w>>21)&31) not in (4,5,12,13))):
+                    raise ValueError("unsupported branch form")
+                sign,mask=(0x8000,0xfffc) if op==16 else (0x02000000,0x03fffffc)
+                disp=((w&mask)^sign)-sign
+                dest=i+disp//4
+                if not i<dest<len(insns):
+                    raise ValueError("branch target must be forward within this function")
+                local_branches[i]=dest
+        labels=set(local_branches.values())
         lines, targets = ["  u32 expected = s->lr;"], set()
         for i, w in enumerate(insns[:-1]):
+            if i in labels:
+                lines.append(f"L_{i}: ;")
             pc = start + i * 4
             d, a = (w >> 21) & 31, (w >> 16) & 31
-            if (w & 0xfc000003) == 0x48000001:
+            if i in local_branches:
+                dest=local_branches[i]
+                if w>>26==16:
+                    bit=31-((w>>16)&31)
+                    expected_bit=((w>>21)&8)>>3
+                    lines.append(f"  if (((s->cr >> {bit}) & 1u) == {expected_bit}u) goto L_{dest};")
+                else:
+                    lines.append(f"  goto L_{dest};")
+            elif w>>26 in (10,11):
+                if w & 0x00600000:
+                    raise ValueError("only 32-bit compare-immediate is supported")
+                field=(w>>23)&7
+                shift=(7-field)*4
+                rhs=w&0xffff
+                lhs=f"s->r[{a}]"
+                if w>>26==11:
+                    rhs=(((rhs^0x8000)-0x8000)&U32)^0x80000000
+                    lhs=f"({lhs} ^ 0x80000000u)"
+                lines.extend([
+                    f"  u32 cmp{i} = {lhs};",
+                    f"  u32 bits{i} = (cmp{i} < 0x{rhs:08x}u ? 8u : "
+                    f"cmp{i} > 0x{rhs:08x}u ? 4u : 2u) | (s->xer >> 31);",
+                    f"  s->cr = (s->cr & ~0x{(15<<shift):08x}u) | (bits{i} << {shift});",
+                ])
+            elif (w & 0xfc000003) == 0x48000001:
                 delta = ((w & 0x03fffffc) ^ 0x02000000) - 0x02000000
                 target = (pc + delta) & U32
                 if target not in funcs:
@@ -87,6 +128,8 @@ def emit_calls(section: bytes, base: int, funcs: dict[int, int], entry: int) -> 
                 lines.append(f"  s->r[{d}] = {src} + (u32){imm};")
             else:
                 raise ValueError(f"unsupported opcode at {pc:08x}")
+        if len(insns)-1 in labels:
+            lines.append(f"L_{len(insns)-1}: ;")
         bodies[start] = lines + ["  return s->lr == expected ? 0 : -1;"]
         edges[start] = targets
     seen, active = set(), set()
@@ -109,7 +152,7 @@ def emit_calls(section: bytes, base: int, funcs: dict[int, int], entry: int) -> 
             reachable.add(addr)
             todo.extend(edges[addr])
     out = ["typedef unsigned int u32;", '_Static_assert(sizeof(u32) == 4, "u32");',
-           "typedef struct { u32 r[32]; u32 lr; } State;"]
+           "typedef struct { u32 r[32]; u32 lr; u32 cr; u32 xer; } State;"]
     out += [f"static int f_{addr:08x}(State *s);" for addr in sorted(reachable)]
     for addr in sorted(reachable):
         out += [f"static int f_{addr:08x}(State *s) {{", *bodies[addr], "}"]
