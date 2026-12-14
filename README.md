@@ -9,3 +9,5 @@ Projet expérimental de portage PC à partir de la version Wii U. Le jeu n’est
 - `node inspect-wua.cjs chemin/jeu.wua` examine un dump local en lecture seule (Node 24).
 
 Aucun dump, RPX, contenu du jeu ni exécutable généré n’est versionné.
+
+`python3 -B tests/check_link.py -v` vérifie les quatre relocations PPC et un appel natif entre deux fonctions de test. Utiliser `CHECK_WINDOWS=1` pour contrôler aussi la compilation PE x86-64.

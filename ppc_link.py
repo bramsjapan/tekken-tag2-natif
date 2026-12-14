@@ -1,0 +1,118 @@
+"""Small PPC32 RELA/apply and direct-call AOT probe, not a Cafe OS loader."""
+from dataclasses import dataclass
+import struct
+
+ADDR32, ADDR16_LO, ADDR16_HA, REL24 = 1, 4, 6, 10
+U32 = (1 << 32) - 1
+BLR = 0x4e800020
+
+@dataclass(frozen=True)
+class Reloc:
+    offset: int
+    kind: int
+    symbol: int   # resolved guest virtual address, not a symbol table index
+    addend: int = 0
+
+def apply_relocations(section: bytes, base: int, relocs) -> bytes:
+    """Apply validated relocations to a copy; caller resolves symbols."""
+    if not 0 <= base <= U32 or base + len(section) > U32 + 1:
+        raise ValueError("invalid guest section range")
+    patched = bytearray(section)
+    occupied = set()
+    for r in relocs:
+        if r.kind not in (ADDR32, ADDR16_LO, ADDR16_HA, REL24):
+            raise ValueError(f"unsupported relocation {r.kind}")
+        width = 2 if r.kind in (ADDR16_LO, ADDR16_HA) else 4
+        p = base + r.offset
+        if r.offset < 0 or r.offset + width > len(patched) or p % width:
+            raise ValueError("unaligned or out-of-range relocation")
+        span = range(r.offset, r.offset + width)
+        if any(i in occupied for i in span):
+            raise ValueError("overlapping relocation")
+        occupied.update(span)
+        if not 0 <= r.symbol <= U32 or not -(1 << 31) <= r.addend < (1 << 31):
+            raise ValueError("invalid resolved symbol or ELF32 addend")
+        value = (r.symbol + r.addend) & U32
+        if r.kind == ADDR32:
+            struct.pack_into(">I", patched, r.offset, value)
+        elif r.kind == ADDR16_LO:
+            struct.pack_into(">H", patched, r.offset, value & 0xffff)
+        elif r.kind == ADDR16_HA:
+            struct.pack_into(">H", patched, r.offset, ((value + 0x8000) >> 16) & 0xffff)
+        else:
+            word = struct.unpack_from(">I", section, r.offset)[0]
+            if word >> 26 != 18 or word & 2:
+                raise ValueError("REL24 requires a relative PPC b or bl")
+            delta = ((value - p + (1 << 31)) & U32) - (1 << 31)
+            if delta % 4 or not -(1 << 25) <= delta < (1 << 25):
+                raise ValueError("REL24 target out of reach or unaligned")
+            struct.pack_into(">I", patched, r.offset,
+                             (word & 0xfc000003) | (delta & 0x03fffffc))
+    return bytes(patched)
+
+def emit_calls(section: bytes, base: int, funcs: dict[int, int], entry: int) -> str:
+    """Emit C for explicit, nonrecursive function ranges with statically resolved BL."""
+    if entry not in funcs or not 0 <= base <= U32 or base % 4 or base + len(section) > U32 + 1:
+        raise ValueError("invalid entry or section")
+    if len(funcs) > 256 or len(section) > 65536:
+        raise ValueError("outside prototype size limit")
+    prev_end = base
+    bodies, edges = {}, {}
+    for start, nbytes in sorted(funcs.items()):
+        if start < prev_end or start % 4 or nbytes < 4 or nbytes % 4 or start + nbytes > base + len(section):
+            raise ValueError("invalid or overlapping function range")
+        prev_end = start + nbytes
+        insns = [w for w, in struct.iter_unpack(">I", section[start-base:prev_end-base])]
+        if insns[-1] != BLR or BLR in insns[:-1]:
+            raise ValueError("only a final BLR is supported")
+        lines, targets = ["  u32 expected = s->lr;"], set()
+        for i, w in enumerate(insns[:-1]):
+            pc = start + i * 4
+            d, a = (w >> 21) & 31, (w >> 16) & 31
+            if (w & 0xfc000003) == 0x48000001:
+                delta = ((w & 0x03fffffc) ^ 0x02000000) - 0x02000000
+                target = (pc + delta) & U32
+                if target not in funcs:
+                    raise ValueError("call target is not a known function entry")
+                targets.add(target)
+                lines += [f"  s->lr = 0x{(pc+4)&U32:08x}u;",
+                          f"  if (f_{target:08x}(s)) return -1;"]
+            elif (w & 0xfc1fffff) == 0x7c0802a6:
+                lines.append(f"  s->r[{d}] = s->lr;")
+            elif (w & 0xfc1fffff) == 0x7c0803a6:
+                lines.append(f"  s->lr = s->r[{d}];")
+            elif w >> 26 == 14:
+                imm = ((w & 0xffff) ^ 0x8000) - 0x8000
+                src = f"s->r[{a}]" if a else "0u"
+                lines.append(f"  s->r[{d}] = {src} + (u32){imm};")
+            else:
+                raise ValueError(f"unsupported opcode at {pc:08x}")
+        bodies[start] = lines + ["  return s->lr == expected ? 0 : -1;"]
+        edges[start] = targets
+    seen, active = set(), set()
+    def visit(addr):
+        if addr in active:
+            raise ValueError("recursive calls are unsupported")
+        if addr not in seen:
+            active.add(addr)
+            for target in edges[addr]:
+                visit(target)
+            active.remove(addr)
+            seen.add(addr)
+    for addr in bodies:
+        visit(addr)
+    reachable = set()
+    todo = [entry]
+    while todo:
+        addr = todo.pop()
+        if addr not in reachable:
+            reachable.add(addr)
+            todo.extend(edges[addr])
+    out = ["typedef unsigned int u32;", '_Static_assert(sizeof(u32) == 4, "u32");',
+           "typedef struct { u32 r[32]; u32 lr; } State;"]
+    out += [f"static int f_{addr:08x}(State *s);" for addr in sorted(reachable)]
+    for addr in sorted(reachable):
+        out += [f"static int f_{addr:08x}(State *s) {{", *bodies[addr], "}"]
+    # A single exported entry; all other calls are direct C calls.
+    out += [f"int guest_calls(State *s) {{ return f_{entry:08x}(s); }}"]
+    return "\n".join(out) + "\n"
