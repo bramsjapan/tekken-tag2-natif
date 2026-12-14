@@ -291,6 +291,30 @@ def emit_sparse_functions(funcs: dict[int,bytes], entry: int, permit_dynamic=Tru
                 lines.append(f"  s->r[{d}] = s->ctr;")
             elif (w & 0xfc1fffff) == 0x7c0903a6:
                 lines.append(f"  s->ctr = s->r[{d}];")
+            elif (w & 0xfc00ffff) == 0x7c000034:
+                lines += [f"  u32 bits{i} = s->r[{d}], zeros{i} = 0u;",
+                          f"  for (u32 mask=0x80000000u; mask && !(bits{i} & mask); mask>>=1) ++zeros{i};",
+                          f"  s->r[{a}] = zeros{i};"]
+            elif (w & 0xfc0007ff) in (0x7c000030,0x7c000430):
+                b=(w>>11)&31
+                shift_op = ">>" if w&0x400 else "<<"
+                lines += [f"  u32 shift{i}=s->r[{b}] & 63u;",
+                          f"  s->r[{a}] = shift{i}<32u ? s->r[{d}]{shift_op}shift{i} : 0u;"]
+            elif w>>26==8:
+                imm=((w&0xffff)^0x8000)-0x8000
+                lines += [f"  u32 minuend{i}=(u32){imm}, subtrahend{i}=s->r[{a}];",
+                          f"  s->r[{d}] = minuend{i}-subtrahend{i};",
+                          f"  s->xer = (s->xer & ~0x20000000u) | (minuend{i}>=subtrahend{i} ? 0x20000000u : 0u);"]
+            elif (w & 0xfc0007ff) == 0x7c000050:
+                b=(w>>11)&31
+                lines.append(f"  s->r[{d}] = s->r[{b}] - s->r[{a}];")
+            elif (w & 0xfc0007ff) == 0x7c00012e:
+                b=(w>>11)&31
+                base_expr=f"s->r[{a}]" if a else "0u"
+                lines += [f"  u32 addr{i}={base_expr}+s->r[{b}];",
+                          f"  u8 *ptr{i}=ppc_word(s,addr{i},PPC_WRITE);",
+                          f"  if (!ptr{i}) return -1;",
+                          f"  ppc_store_word(ptr{i},s->r[{d}]);"]
             elif (w & 0xfc0007ff) == 0x7c000214:
                 b=(w>>11)&31
                 lines.append(f"  s->r[{d}] = s->r[{a}] + s->r[{b}];")

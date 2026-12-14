@@ -1,5 +1,26 @@
 # Journal de sessions — Tekken Tag Tournament 2 natif
 
+## 2026-12-14 — Le premier segment mémoire et l’objet suivant rendent la main
+
+**Ce qui a été fait :**
+- Avec le même état invité, le code termine la préparation du segment de 1 Mio : champs de début/fin, premier espace libre, index et marques associés. Le banc vérifie son retour jusqu’à l’adresse d’appel, puis suit l’inscription de l’objet suivant.
+- La routine de cet objet réutilise la remise à zéro et le modèle de mutex déjà testés. Ses deux trampolines ont été vérifiés (dont la paire de relocations d’`OSInitMutex`), et elle se termine avec sa pile, LR et son adresse de retour corrects.
+- Mission A‑02 confiée à Astra via Bryanfury : projeter l’analyse nWiiURecomp volumineuse vers le format déjà accepté par notre traducteur. Ce travail est indépendant du chemin de démarrage.
+
+**Décisions techniques prises et pourquoi :**
+- Réutiliser les routines natives déjà vérifiées et contrôler les vraies cibles de transfert. L’objet suivant est apparenté mais pas identique au précédent ; ne pas assimiler des fonctions sur la ressemblance du prologue.
+- Ne pas simplement augmenter une limite de taille ou publier le rapport d’analyse propriétaire : la projection doit conserver l’empreinte et les liens d’appels, et refuser les entrées invalides.
+
+**Tests ajoutés/modifiés et ce qu’ils couvrent précisément :**
+- Vecteurs synthétiques écrits avant ajout des instructions entières requises : comptage des zéros initiaux, soustraction avec retenue, décalages logiques dont seuils 32 et 64, et stockage indexé. La suite passe ensuite.
+- Banc privé d’un état : en-tête de l’espace libre, index et pointeurs de retour, inscription de l’objet suivant, valeurs communes du nouveau mutex et sentinelle hors objet. Les chemins négatifs précédents restent testés.
+
+**Limites connues / pas encore gérées :**
+- Le retour est démontré pour deux routines internes, pas pour l’ensemble du troisième constructeur. Les raccords entre certains fragments restent explicites. Le différentiel matériel Wii U du mutex n’est pas résolu.
+
+**Prochaine étape prévue :**
+- Revenir à la suite du troisième constructeur et identifier les dépendances qui empêchent encore son retour à la boucle réelle. Revoir la projection d’Astra quand elle est prête, sans dupliquer sa mise en œuvre.
+
 ## 2026-12-14 — Vérification d’Astra et raccordement du mutex au banc
 
 **Ce qui a été fait :**

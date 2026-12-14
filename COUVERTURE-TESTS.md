@@ -17,6 +17,7 @@ Cette liste distingue les cas exécutés, les refus intentionnels et les zones n
 | `check_heap_probe.py` | Arène mappée, alignements et blocs distincts, épuisement, libération à l’adresse de départ uniquement, réutilisation, droits et limite 32 bits. | Pas de concurrence, d’allocation depuis la fin du tas ni de parité complète du gestionnaire Nintendo. |
 | `check_arithmetic_update.py`, `check_bounded_callback.py` | Négation 32 bits signée et INT_MIN, préservation XER, CR0, stockage de l’ancienne valeur avant mise à jour de la base, refus sur mémoire non writable ; boucle avec comparaison signée, rappel déclaré, adresse différente refusée et budget épuisé. | Pas les variantes avec détection de dépassement OE ni toutes les formes de branchements et rappels. |
 | `check_mutex_probe.py` | Écrit uniquement les sept mots corroborés, bon pointeur parent et ordre des octets, respecte sentinelles et quatre mots incertains, refuse sans écriture objet court/désaligné/non accessible. | Pas de preuve des champs incertains sur Wii U, d’ordonnancement ou de verrouillage concurrent. |
+| `check_bitmap_arithmetic.py` | `cntlzw` zéro et valeurs limites ; `subfic` et retenue XER ; soustraction sur 32 bits ; `slw` / `srw` autour de 31, 32 et 64 ; `stwx` gros-boutiste sans modifier le registre de base. | Pas toutes les variantes à indicateurs ni le comportement des exceptions matérielles. |
 
 ## Quelle chaîne utilise quel test ?
 

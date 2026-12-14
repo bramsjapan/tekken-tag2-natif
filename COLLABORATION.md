@@ -2,15 +2,15 @@
 
 Mise à jour : 14 décembre 2026. **Dot pilote le développement sur `main`. Astra intervient exclusivement sur `astra`.**
 
-## Jalon actuel — Démarrage sans fenêtre (jalon 28)
+## Jalon actuel — Démarrage sans fenêtre (jalon 29)
 
-La boucle originale exécute ses deux premiers constructeurs sur le banc Linux x86‑64. Elle entre dans le troisième et enregistre ses deux premiers objets. Le premier nouveau trampoline mène à un chemin qui appelle `coreinit::__ghsLock`, identifié par la relocation et vérifié jusqu’au point d’appel, sans exécuter le verrou. Le quatrième constructeur fonctionne séparément, pas encore dans la boucle. Les deux fragments entre acquisition et libération ont été vérifiés isolément : chacun met à jour son propre compteur. Un modèle sériel d’acquisition et de libération passe sur les relais isolés, sans exécuter le verrou Nintendo ni brancher le modèle à la boucle. Le premier chemin du troisième constructeur conserve un même état dans le banc et rejette une libération omise. Les raccords entre fragments restent explicites. Le chemin froid atteint maintenant l’interface du tas Wii U ; la vraie boucle locale initialise quatre objets vérifiés, puis le banc atteint OSInitMutex sans l’exécuter. Le modèle du mutex est maintenant branché dans le banc et le même état atteint l’allocation suivante de 1 Mio. Ce n’est pas une validation Wii U. Aucun démarrage complet ni résultat sous Windows n’est validé. Voir [le journal](JOURNAL-IA.md), [les preuves](PROGRESS.md) et [la feuille de route](ROADMAP.md).
+La boucle originale exécute ses deux premiers constructeurs sur le banc Linux x86‑64. Elle entre dans le troisième et enregistre ses deux premiers objets. Le premier nouveau trampoline mène à un chemin qui appelle `coreinit::__ghsLock`, identifié par la relocation et vérifié jusqu’au point d’appel, sans exécuter le verrou. Le quatrième constructeur fonctionne séparément, pas encore dans la boucle. Les deux fragments entre acquisition et libération ont été vérifiés isolément : chacun met à jour son propre compteur. Un modèle sériel d’acquisition et de libération passe sur les relais isolés, sans exécuter le verrou Nintendo ni brancher le modèle à la boucle. Le premier chemin du troisième constructeur conserve un même état dans le banc et rejette une libération omise. Les raccords entre fragments restent explicites. Le chemin froid atteint maintenant l’interface du tas Wii U ; la vraie boucle locale initialise quatre objets vérifiés, puis le banc atteint OSInitMutex sans l’exécuter. Le modèle du mutex est maintenant branché dans le banc et le même état atteint l’allocation suivante de 1 Mio. Ce n’est pas une validation Wii U. Deux routines supplémentaires rendent la main sur le banc après l’allocation de 1 Mio. Aucun démarrage complet ni résultat sous Windows n’est validé. Voir [le journal](JOURNAL-IA.md), [les preuves](PROGRESS.md) et [la feuille de route](ROADMAP.md).
 
 ## Répartition
 
 | Responsable | Tâche | État |
 | --- | --- | --- |
-| Dot | Fermer le suffixe qui suit l’allocation de 1 Mio, déjà atteinte avec le modèle du mutex. | En cours |
+| Dot | Poursuivre le troisième constructeur après le retour des deux routines désormais validées. | En cours |
 | Astra | Relecture documentaire proposée sur `OSInitMutex` : disposition d’`OSMutex`, champs initialisés, file d’attente, et test synthétique pertinent. Ne pas tracer le constructeur ni implémenter sur main. | Terminée, vérifiée et intégrée : [note A‑01](docs/astra/osinitmutex.md), commit Astra `1c5012d`. |
 | Dot | Le modèle sériel est vérifié sur des relais isolés. Continuer après le nouveau garde et faire rendre la main au troisième avant d’intégrer le quatrième à la vraie boucle. | Ensuite |
 
@@ -33,6 +33,20 @@ La boucle originale exécute ses deux premiers constructeurs sur le banc Linux x
 ### Vérifications communes
 
 Ne pas publier d’artefacts provenant du jeu. Avant de coder, réutiliser les outils et tests existants ; écrire d’abord le test ciblé et constater l’échec. Distinguer hypothèse, test isolé et exécution intégrée. Documenter une piste abandonnée, son échec et la raison de ne pas la répéter. Dot relit la provenance, les hypothèses et les tests avant toute intégration.
+
+## Mission Astra A-02 · Projection compacte du rapport d’analyse
+
+**État :** proposée à Astra via Bryanfury. **Base :** `f198af1b52f3329a0e39e3bb1fc1b504a005f154` ; repartir d’un descendant de `main` qui contient cette base sans modifier `main`. **Branche :** `astra` uniquement.
+
+| Point | Périmètre |
+| --- | --- |
+| Objectif exact | Produire une projection compacte du JSON de nWiiURecomp qui passe dans l’interface actuelle de `compile_group.py`. Le rapport privé fait 415 510 644 octets ; la CLI refuse actuellement une entrée au-delà de 256 Mio. Exporter le sha256 et le point d’entrée de `target`, et les entrées `start`, `end`, `callees` de `functions`, sans changer leurs valeurs ni perdre de ligne. |
+| Fichiers autorisés | Nouveaux `tools/project_analysis_manifest.py`, `tests/check_project_analysis_manifest.py`, et éventuellement une note d’usage sur `astra`. Ne pas modifier `compile_group.py`, `rpx_image.py`, le traducteur, les tests existants, les fichiers de suivi ni `main`. Lire les fixtures synthétiques existantes pour réutiliser leurs vérifications. |
+| Tentatives et preuves existantes | Le traducteur compare déjà l’empreinte du RPX, les frontières et les appels réels. Certaines analyses locales ont chargé le rapport complet et sélectionné des entrées à la main. Cette étape doit supprimer ce goulot d’étranglement sans affaiblir ces contrôles ni augmenter la limite de la CLI. |
+| Inconnues et limites | Le schéma utile est connu ; l’outil doit parler clairement des champs supportés, de la consommation mémoire réelle et de la politique des limites. Ne pas traiter une suppression silencieuse de lignes, une sortie partiellement écrite ou le relèvement d’une limite comme une solution. |
+| Résultat et critères | Projection compatible avec la CLI existante, de préférence par flux. Tests synthétiques : mêmes entrées et mêmes groupes après projection, empreinte et point d’entrée identiques, références manquantes non masquées, refus JSON tronqué/malformé et sortie absente ou intacte en cas d’échec. Donner la commande de test et les limites dans la PR. |
+| Bancs privés | Aucun pour développer et tester. Ne demander ni le rapport privé ni le RPX. Dot mesurera et vérifiera ensuite la projection sur le véritable rapport dans le cloud. |
+| Non-doublon | Dot garde le chemin principal du démarrage et ne code pas ce projecteur. Astra ne retrace pas le troisième constructeur et ne touche pas à `main`. |
 
 ## Règles de travail
 

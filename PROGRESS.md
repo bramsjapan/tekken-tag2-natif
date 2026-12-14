@@ -223,3 +223,9 @@ Reproduire : `python3 -B tests/check_link.py -v` ; ajouter `CHECK_WINDOWS=1` pou
 
 - [La note Astra A-01](docs/astra/osinitmutex.md), commit `1c5012d`, a été vérifiée contre ses sources et intégrée telle quelle. Le modèle du banc, distinct du binaire Nintendo, initialise sept mots corroborés et conserve les mots incertains. L’initialisation fait l’objet d’un test de bornes sans modification partielle. Aucun simulateur de threads ajouté.
 - Le banc privé enchaîne l’appel réel du jeu avec ce modèle, puis l’allocation suivante de 1 Mio dans la même arène que le bloc initial. Pour les deux variantes de sentinelles dans les mots incertains, mêmes assertions jusqu’au point de contrôle. Les 43 tests synthétiques passent ; le troisième constructeur complet n’est pas encore validé.
+
+## 14 décembre 2026 · Jalon 29 — Retour du segment mémoire et de l’objet suivant
+
+- Le suffixe du segment de 1 Mio exécute les remises à zéro, crée son espace libre initial et remplit ses index. Le banc vérifie les bornes, la taille disponible minorée de l’en-tête, les mots de l’index et le cadre restauré à l’appel suivant du troisième constructeur. La routine suivante enregistre un nouvel objet, utilise deux trampolines vérifiés vers la remise à zéro et le modèle de mutex, puis retourne avec pile et LR restaurés.
+- Les instructions entières nécessaires à ce parcours passent les tests synthétiques ciblés et les 44 tests de régression. Le jeu reste testé sur des fragments raccordés ; le troisième constructeur complet n’est pas encore validé et aucun contenu issu du jeu n’est publié.
+- La mission A‑02 pour Astra vise la taille du rapport indépendant, pas la réécriture du portage : projeter le rapport vers l’interface de traduction existante et prouver la préservation des cibles et de l’empreinte.

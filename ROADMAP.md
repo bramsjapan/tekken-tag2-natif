@@ -22,3 +22,5 @@ Mise à jour à chaque résultat vérifié ; journal et commandes de reproductio
 - **Cafe OS :** identifier les imports réellement atteints ; définir leurs contrats (notamment threads, temps et fichiers). Les sondes actuelles ne remplacent pas ces services. Sur l’étape graphique, commencer par un rendu minimal correctement comparé avant de promettre le menu.
 
 **Dernière reprise :** le modèle d’OSInitMutex est désormais branché au banc à raccords explicites. Le suffixe après l’allocation de 1 Mio reste à fermer avant un retour du troisième constructeur.
+
+**Jalon 29 :** deux routines internes supplémentaires rendent la main sur le banc. Continuer la chaîne du troisième constructeur et réduire les raccords explicites. En parallèle, la projection du rapport indépendant doit faciliter la sélection de groupes sans augmenter la limite du traducteur.
