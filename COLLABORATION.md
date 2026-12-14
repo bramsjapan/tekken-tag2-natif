@@ -61,7 +61,7 @@ Ne pas publier d’artefacts provenant du jeu. Avant de coder, réutiliser les o
 
 ## Mission Astra A-03 · Identifier les imports par adresse sans analyse manuelle
 
-**État :** mission confiée via Bryanfury, développement côté Astra uniquement. **Base :** `a11e0385dc498e2121bd6847161eff079f8583b9`. **Branche :** `astra`.
+**État :** [PR #2](https://github.com/bramsjapan/tekken-tag2-natif/pull/2) intégrée après relecture de `e55dbd2`, validation sur deux plages du RPX privé et relance de la suite native. Pas de nouvelle mission Astra en cours. **Base :** `a11e0385dc498e2121bd6847161eff079f8583b9`. **Branche :** `astra`.
 
 | Point | Périmètre |
 | --- | --- |

@@ -1,5 +1,26 @@
 # Journal de sessions — Tekken Tag Tournament 2 natif
 
+## 2026-12-14 — Jalon 32 : deux allocations, nouvel objet et retour vérifiés
+
+**Ce qui a été fait :**
+- Sur un banc Linux x86-64 isolé parti d’un état initial du tas reconstruit, la vraie routine appelée par le troisième constructeur réalise ses deux allocations successives dans le même état. Après la première demande de 84 octets, elle obtient un second bloc de 32 octets aligné à 32, initialise une structure liée et un nouveau mutex, renseigne le pointeur du nouvel objet, puis rend réellement la main.
+- A‑03 : [PR #2](https://github.com/bramsjapan/tekken-tag2-natif/pull/2) intégrée. Le résultat de l’outil concorde avec deux relevés manuels sur le RPX privé : appels statiques depuis l’allocateur et deux références HA/LO du trampoline, non classées comme appels directs.
+
+**Décisions techniques prises et pourquoi :**
+- Après réouverture d’une sauvegarde cloud plus ancienne, resynchroniser les sources publiques sur GitHub et repartir d’un banc privé isolé explicite pour cette routine. Ne pas présenter cette preuve comme une exécution continue depuis le démarrage.
+- Les deux couples prise/libération et la construction du deuxième objet se produisent sur le même état invité, sans remettre le propriétaire ni la mémoire à zéro entre les allocations.
+
+**Tests ajoutés/modifiés et ce qu'ils couvrent précisément :**
+- Nouveau test écrit avant `stb` : octet faible à la bonne adresse non alignée, sentinelles intactes, accès refusé sans écriture sur la destination, y compris au bord d’une région. Suite complète : 64 tests, plus le prototype séparé.
+- Banc privé : alignement et non-chevauchement des blocs, retour de la pile, chaînage du nouveau nœud, adresse du mutex, absence de propriétaire après chaque paire. Si la deuxième libération est omise, le banc l’arrête avant l’initialisation et ne publie pas l’objet.
+
+**Limites connues / pas encore gérées :**
+- Le préfixe complet du constructeur n’a pas été rejoué jusqu’ici depuis une seule prise de contrôle ; le point de départ du nouveau banc est un état mémoire reconstruit. Pas d’ordonnanceur, de build Windows exécuté ni de jeu jouable.
+- A‑03 informe sur les relocalisations statiques, pas les appels effectivement pris.
+
+**Prochaine étape prévue :**
+- Reprendre dans l’appelant et vérifier l’inscription suivante, puis le passage qui copie des mots de 64 bits via les registres flottants. À tester sans introduire de calcul flottant qui ne serait pas utilisé.
+
 ## 2026-12-14 — Jalon 31 : l’allocateur prend et relâche le même mutex
 
 **Ce qui a été fait :**

@@ -391,6 +391,13 @@ def emit_sparse_functions(funcs: dict[int,bytes], entry: int, permit_dynamic=Tru
                     lines.append(f"  for (u32 j=0; j<{n}u; ++j) s->r[{d}u+j]=ppc_load_word(ptrs{i}[j]);")
                 else:
                     lines.append(f"  for (u32 j=0; j<{n}u; ++j) ppc_store_word(ptrs{i}[j],s->r[{d}u+j]);")
+            elif w >> 26 == 38:
+                imm=((w&0xffff)^0x8000)-0x8000
+                src=f"s->r[{a}]" if a else "0u"
+                lines += [f"  u32 addr{i} = {src} + (u32){imm};",
+                          f"  u8 *ptr{i} = ppc_byte(s, addr{i}, PPC_WRITE);",
+                          f"  if (!ptr{i}) return -1;",
+                          f"  *ptr{i} = (u8)s->r[{d}];"]
             elif w >> 26 in (32, 33, 36, 37):
                 op=w>>26
                 update=op in (33,37)

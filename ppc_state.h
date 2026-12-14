@@ -48,6 +48,21 @@ static inline u8 *ppc_word(const State *s, u32 addr, u32 access) {
     u32 off = addr - s->mem_base;
     return off <= s->mem_size - 4u ? s->mem + off : (u8 *)0;
 }
+static inline u8 *ppc_byte(const State *s, u32 addr, u32 access) {
+    if (s->region_count) {
+        for (u32 i=0; i<s->region_count; ++i) {
+            const PpcRegion *r=s->regions+i;
+            if (addr < r->base) break;
+            const u32 off=addr-r->base;
+            if (off < r->size)
+                return (r->permissions & access) ? r->bytes+off : (u8 *)0;
+        }
+        return (u8 *)0;
+    }
+    if (!s->mem || !s->mem_size || s->mem_size - 1u > 0xffffffffu - s->mem_base ||
+        addr < s->mem_base || addr - s->mem_base >= s->mem_size) return (u8 *)0;
+    return s->mem+(addr-s->mem_base);
+}
 static inline u32 ppc_load_word(const u8 *p) {
     return ((u32)p[0] << 24) | ((u32)p[1] << 16) | ((u32)p[2] << 8) | p[3];
 }

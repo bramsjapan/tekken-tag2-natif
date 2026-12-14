@@ -243,3 +243,7 @@ La [PR #1](https://github.com/bramsjapan/tekken-tag2-natif/pull/1) permet de pro
 ### Jalon 31 : première allocation interne protégée vérifiée en sériel
 
 Le banc passe la paire prise/libération et vérifie le retour natif du sous-programme. Taille demandée 84, arrondi 88, bloc séparé du reste de l’espace libre avec vérification du pointeur et des deux en-têtes. La liste des mutex détenus, le propriétaire et la profondeur reviennent à zéro. Le mutant privé qui saute la libération retourne un pointeur mais échoue au contrôle d’équilibrage. Modèle limité à un thread de test et au cas sans attente, sans preuve de parité Nintendo. Dans l’appelant, la deuxième allocation et la prochaine initialisation sont identifiées en statique seulement.
+
+### Jalon 32 : deuxième allocation et retour de la routine
+
+Banc isolé avec état initial du tas reconstruit. Code réel recompilé : les deux allocations se succèdent dans le même état, la seconde est alignée à 32, les quatre opérations de verrou se compensent, le nouveau mutex et son objet sont initialisés, le pointeur est publié et la routine retourne. Le second scénario intercepte une libération volontairement omise avant la publication. La suite du troisième constructeur reste à tester. A‑03 vérifiée sur deux plages du RPX privé et intégrée ; sa sortie n’atteste aucune exécution.

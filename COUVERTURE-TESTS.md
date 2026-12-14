@@ -25,6 +25,9 @@ Cette liste distingue les cas exécutés, les refus intentionnels et les zones n
 | `check_allocator_ops.py` | `and.` / `andc.` / `subf.` et CR0 avec SO, chargement indexé avec mise à jour et accès absent sans clobber, refus RA invalide ; compilation stricte et épuisement d’un saut arrière inconditionnel. | Pas les exceptions matérielles, ni toutes les formes OE/Rc. |
 | `check_mutex_pair.py` | Acquisition, erreurs avant écriture, récursion, propriétaire/profondeur, liens de la liste du seul mutex détenu et libération complète. | Ni concurrence ni preuve de parité Nintendo ; le contrôle de libération omise dans le parcours du jeu est privé. |
 
+| `check_stb.py` | Écriture de l’octet faible à l’adresse exacte, sans altérer les octets voisins ni les registres ; refus sur destination non accessible, région de secours et bornes. | Pas les autres instructions octet ni les effets des exceptions matérielles. |
+| `check_import_sites.py` | Plage semi-ouverte, noms, types, REL24 avec ou sans lien, références de données et de fonction, symbole ou relocation malformée. | Cartographie statique, sans traçage ni preuve de comportement d’un service. Deux plages du vrai RPX comparées à des relevés indépendants en privé. |
+
 ## Quelle chaîne utilise quel test ?
 
 - `translate.py` est le prototype autonome pour petits blocs linéaires. `verify-leaf.sh` exécute une addition signée immédiate avec débordement sur 32 bits et vérifie les autres registres. Cela **ne valide pas** les fonctions du RPX ni les deux autres instructions reconnues par ce script.

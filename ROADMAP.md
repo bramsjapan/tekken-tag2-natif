@@ -28,3 +28,5 @@ Mise à jour à chaque résultat vérifié ; journal et commandes de reproductio
 **Jalon 30 :** le chemin atteint la première prise d’`OSMutex` dans l’allocateur interne. La prochaine cible est le contrat de prise et de libération sur le parcours sériel, avant tout test de concurrence.
 
 **Jalon 31 :** le premier appel à l’allocateur interne revient sur le banc après une paire prise/libération du même mutex. Le modèle est sériel. Poursuivre la deuxième allocation, puis la suite du troisième constructeur ; le démarrage sans fenêtre n’est pas encore validé.
+
+**Jalon 32 :** le sous-programme d’allocation termine ses deux demandes et publie le nouvel objet sur un banc isolé repris à l’état du tas attendu. Le démarrage complet reste non validé. Prochaine vérification : reprise du troisième constructeur après ce retour, arrivée au premier transfert via registres flottants.
