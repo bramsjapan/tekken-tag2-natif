@@ -6,7 +6,7 @@ Mise à jour à chaque résultat vérifié ; journal et commandes de reproductio
 | --- | --- | --- |
 | 1. Identifier le dump | ✅ | Région, version, empreinte du RPX et bibliothèques identifiées : Europe v16. |
 | 2. Démontrer la chaîne de recompilation | ✅ | Première mini-routine, corrections d’adresses, appels directs, conditions et pile vérifiés. Compilation PE x64 d’un banc inspectée. |
-| 3. Étendre le traducteur et sa mémoire | 🟡 | Boucles compteur et carte mémoire multizone vérifiées. Reste notamment la couverture des instructions, appels indirects, conventions flottantes et diagnostics des points qui manquent. |
+| 3. Étendre le traducteur et sa mémoire | 🟡 | Boucles, mémoire multizone et appels indirects vers des entrées connues validés. Restent notamment les conventions flottantes, les imports système et l’inventaire des instructions manquantes sur du code réel. |
 | 4. Recompiler un bloc réel | ⬜ | Résoudre un appel interne réel, comparer résultats et état des registres/mémoire, avec RPX disponible dans un environnement autorisé. |
 | 5. Démarrer sans fenêtre | ⬜ | Atteindre une étape initiale stable avec imports nécessaires pris en charge : mémoire, fichiers, temps, threads et services de démarrage. |
 | 6. Afficher le menu | ⬜ | Adaptation GX2, compilation des shaders, gestion des textures et commandes graphiques. Premier menu interactif affiché. |

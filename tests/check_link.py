@@ -57,7 +57,7 @@ class LinkTests(unittest.TestCase):
         linked = apply_relocations(toy,base,[Reloc(4,REL24,callee)])
         self.assertEqual(linked[4:8].hex(),"4800001d")
         src=emit_calls(linked,base,{base:20,callee:8},base)
-        self.assertIn("f_00001020(s)",src)
+        self.assertIn("f_00001020(s, depth)",src)
         root=Path(__file__).parent
         with tempfile.TemporaryDirectory() as d:
             guest=Path(d)/"guest.c"

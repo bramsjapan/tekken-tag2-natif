@@ -5,6 +5,7 @@ import struct
 ADDR32, ADDR16_LO, ADDR16_HA, REL24 = 1, 4, 6, 10
 U32 = (1 << 32) - 1
 BLR = 0x4e800020
+BCTR, BCTRL = 0x4e800420, 0x4e800421
 
 @dataclass(frozen=True)
 class Reloc:
@@ -57,14 +58,14 @@ def emit_calls(section: bytes, base: int, funcs: dict[int, int], entry: int) -> 
     if len(funcs) > 256 or len(section) > 65536:
         raise ValueError("outside prototype size limit")
     prev_end = base
-    bodies, edges = {}, {}
+    bodies, edges, dynamic = {}, {}, set()
     for start, nbytes in sorted(funcs.items()):
         if start < prev_end or start % 4 or nbytes < 4 or nbytes % 4 or start + nbytes > base + len(section):
             raise ValueError("invalid or overlapping function range")
         prev_end = start + nbytes
         insns = [w for w, in struct.iter_unpack(">I", section[start-base:prev_end-base])]
-        if insns[-1] != BLR or BLR in insns[:-1]:
-            raise ValueError("only a final BLR is supported")
+        if insns[-1] not in (BLR,BCTR) or any(w in (BLR,BCTR) for w in insns[:-1]):
+            raise ValueError("only a final BLR or BCTR is supported")
         # A local branch can target any instruction boundary, including the final BLR.
         # Determine labels before emission; we do not emit a runtime dispatcher.
         local_branches={}
@@ -80,7 +81,7 @@ def emit_calls(section: bytes, base: int, funcs: dict[int, int], entry: int) -> 
                     raise ValueError("branch target must stay within this function")
                 local_branches[i]=dest
         labels=set(local_branches.values())
-        lines, targets = ["  u32 expected = s->lr;"], set()
+        lines, targets = ["  u32 expected = s->lr;", "  (void)depth;"], set()
         for i, w in enumerate(insns[:-1]):
             if i in labels:
                 lines.append(f"L_{i}: ;")
@@ -129,7 +130,12 @@ def emit_calls(section: bytes, base: int, funcs: dict[int, int], entry: int) -> 
                     raise ValueError("call target is not a known function entry")
                 targets.add(target)
                 lines += [f"  s->lr = 0x{(pc+4)&U32:08x}u;",
-                          f"  int status{i} = f_{target:08x}(s);",
+                          f"  int status{i} = f_{target:08x}(s, depth);",
+                          f"  if (status{i}) return status{i};"]
+            elif w == BCTRL:
+                dynamic.add(start)
+                lines += [f"  s->lr = 0x{(pc+4)&U32:08x}u;",
+                          f"  int status{i} = dispatch_known(s, s->ctr, depth);",
                           f"  if (status{i}) return status{i};"]
             elif (w & 0xfc1fffff) == 0x7c0802a6:
                 lines.append(f"  s->r[{d}] = s->lr;")
@@ -166,7 +172,12 @@ def emit_calls(section: bytes, base: int, funcs: dict[int, int], entry: int) -> 
                 raise ValueError(f"unsupported opcode at {pc:08x}")
         if len(insns)-1 in labels:
             lines.append(f"L_{len(insns)-1}: ;")
-        bodies[start] = lines + ["  return s->lr == expected ? 0 : -1;"]
+        if insns[-1] == BCTR:
+            dynamic.add(start)
+            bodies[start] = lines + ["  if (s->lr != expected) return -1;",
+                                     "  return dispatch_known(s, s->ctr, depth);"]
+        else:
+            bodies[start] = lines + ["  return s->lr == expected ? 0 : -1;"]
         edges[start] = targets
     seen, active = set(), set()
     def visit(addr):
@@ -187,10 +198,20 @@ def emit_calls(section: bytes, base: int, funcs: dict[int, int], entry: int) -> 
         if addr not in reachable:
             reachable.add(addr)
             todo.extend(edges[addr])
+    needs_dispatch = bool(dynamic & reachable)
+    if needs_dispatch:
+        # Only known guest function *entries* can become native C calls.
+        reachable.update(bodies)
     out = ['#include "ppc_state.h"']
-    out += [f"static int f_{addr:08x}(State *s);" for addr in sorted(reachable)]
+    out += [f"static int f_{addr:08x}(State *s, u32 depth);" for addr in sorted(reachable)]
+    if needs_dispatch:
+        out += ["static int dispatch_known(State *s, u32 target, u32 depth) {",
+                "  if (depth >= 32u) return -4;",
+                "  switch (target & 0xfffffffcu) {"]
+        out += [f"  case 0x{addr:08x}u: return f_{addr:08x}(s, depth+1u);"
+                for addr in sorted(reachable)]
+        out += ["  default: return -3;", "  }", "}"]
     for addr in sorted(reachable):
-        out += [f"static int f_{addr:08x}(State *s) {{", *bodies[addr], "}"]
-    # A single exported entry; all other calls are direct C calls.
-    out += [f"int guest_calls(State *s) {{ return s && ppc_valid_map(s) ? f_{entry:08x}(s) : -1; }}"]
+        out += [f"static int f_{addr:08x}(State *s, u32 depth) {{", *bodies[addr], "}"]
+    out += [f"int guest_calls(State *s) {{ return s && ppc_valid_map(s) ? f_{entry:08x}(s, 0) : -1; }}"]
     return "\n".join(out) + "\n"

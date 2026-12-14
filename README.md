@@ -19,3 +19,5 @@ Aucun dump, RPX, contenu du jeu ni exécutable généré n’est versionné.
 `python3 -B tests/check_stack.py -v` couvre des cadres de pile imbriqués et les lectures/écritures big-endian dans une mémoire bornée.
 
 Voir [la feuille de route](ROADMAP.md) pour l’état des étapes. `python3 -B tests/check_loops_map.py -v` couvre les boucles et la séparation des zones mémoire.
+
+`python3 -B tests/check_indirect.py -v` couvre les appels indirects dirigés vers des fonctions traduites, sans convertir d’adresse invitée en pointeur hôte.
