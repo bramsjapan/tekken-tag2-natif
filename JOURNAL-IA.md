@@ -1,5 +1,22 @@
 # Journal de sessions — Tekken Tag Tournament 2 natif
 
+## 2026-12-14 — B-03 : matrice des champs CR vérifiée
+
+**Ce qui a été fait :**
+- Relu et fusionné la [PR Atlas #11](https://github.com/bramsjapan/tekken-tag2-natif/pull/11), commit `538a17d`. Seul ajout : `tests/check_cr_matrix.py`, aucun changement du traducteur.
+
+**Décisions techniques prises et pourquoi :**
+- Oracle Python indépendant du calcul C généré. Un témoin opposant CR2 signé et CR6 non signé prouve que le résultat observé de la branche, et pas seulement le contenu du registre CR, est vérifié.
+
+**Tests ajoutés/modifiés et ce qu'ils couvrent précisément :**
+- Quatre tests ciblés : huit champs, comparaisons entre registres et immédiat 0x8000, frontières 32 bits, lecture LT/GT/EQ/SO et conservation des champs non ciblés. Mauvaise sélection du champ détectée. Dot a relancé les 126 tests sur la base `2f22ad8` avec le fichier exact, ainsi que `verify-leaf.sh` et `verify.sh --windows`.
+
+**Limites connues / pas encore gérées :**
+- Branches conditionnelles directes vers l’avant et fixtures synthétiques. Pas de combinaison CR/CTR, de validation du compteur réel ou d’exécution Windows.
+
+**Prochaine étape prévue :**
+- Dot poursuit l’initialisation du compteur. B‑04 formalise l’arrêt vérifié avant une branche vers un import sans lien, sans appeler l’import.
+
 ## 2026-12-14 — Jalon 40 : première mise à zéro du compteur sous verrou
 
 **Ce qui a été fait :**

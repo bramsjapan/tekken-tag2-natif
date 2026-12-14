@@ -4,7 +4,7 @@ Mise à jour : 14 décembre 2026. **Dot pilote le développement sur `main`. Ast
 
 ## Situation actuelle — Jalon 40
 
-Dot poursuit le chemin de démarrage sur `main` : le premier auxiliaire a mis à zéro douze octets sur le banc, sans publication ni libération du verrou GHS. A‑09 et B‑02 sont intégrées. Atlas reprend temporairement le soutien d’outillage sur `atlas` et couvre la matrice CR (B‑03). Astra reste en réserve sur `astra`. Dot garde les bancs privés, la revue finale et les fusions.
+Dot poursuit le chemin de démarrage sur `main` : le premier auxiliaire a mis à zéro douze octets sur le banc, sans publication ni libération du verrou GHS. A‑09 et B‑02 sont intégrées. Atlas reprend temporairement le soutien d’outillage sur `atlas` ; B‑03 est intégrée et B‑04 couvre l’arrêt avant branche vers un import. Astra reste en réserve sur `astra`. Dot garde les bancs privés, la revue finale et les fusions.
 
 ## Historique — Démarrage sans fenêtre (jalon 30)
 
@@ -183,9 +183,17 @@ Ne pas publier d’artefacts provenant du jeu. Avant de coder, réutiliser les o
 
 ## Mission Atlas B-03 · Matrice des champs CR et des branchements conditionnels
 
-**État :** périmètre transmis à Bryanfury. **Base :** `0eb1215a5f2bc61d5ff42cc82686ed5e7c508a43`. **Branche :** `atlas`.
+**État :** [PR #11](https://github.com/bramsjapan/tekken-tag2-natif/pull/11) intégrée après relecture de `538a17d` et validation Linux. **Base :** `0eb1215a5f2bc61d5ff42cc82686ed5e7c508a43`. **Branche :** `atlas`.
 
 - Ajouter uniquement `tests/check_cr_matrix.py`. Ne modifier ni le traducteur, ni les tests existants, ni `main` ou `astra`.
 - Compléter `check_branches.py` et `check_loops_map.py` sans dupliquer leurs cas : huit champs CR, signé/non signé aux frontières, propagation de SO, conservation des champs voisins, sélection de la bonne condition quand deux champs portent des résultats opposés.
 - Attendus indépendants du traducteur ; démontrer la détection d’une erreur de sélection du champ. Livrer dans une PR les commandes, les résultats réellement exécutés et les limites, ou le premier écart reproductible. Banc Linux synthétique, sans RPX privé. Dot garde la recompilation et les essais du compteur, et décide de l’intégration.
 
+
+## Mission Atlas B-04 · Arrêt vérifié avant un import sans lien
+
+**État :** périmètre transmis à Bryanfury. **Base :** `4fdcb5e695f797520ca22c04dec1fbc4a43fcca8`. **Branche :** `atlas`.
+
+- Le jalon 40 a rencontré une branche relative sans lien vers `coreinit::memset` confirmée par relocation. A‑04 refuse actuellement cette relocation ; le banc privé a vérifié le site séparément. Ne pas traiter la branche comme un appel avec lien.
+- Dans `tools/emit_checkpoint.py`, ajouter une option facultative `tail_stops` : adresse déjà déclarée dans `stops`, import attendu (module, symbole). Accepter uniquement un `b` relatif sans lien à ce site avec une relocation `REL24` sans addend et une identité d’import exacte, en réutilisant A‑03. Sans annotation, garder les refus actuels. Aucun hook, aucune exécution du service ni changement de LR. Respecter les permissions par recette en lot.
+- Seul autre fichier autorisé : `tests/check_tail_stops.py`. Fixtures synthétiques : parité du C unitaire/lot et arrêt natif sans exécution ; refus import incorrect, `bl`, relocation incompatible, annotation inutilisée et autorisations distinctes entre recettes. Dot garde les bancs privés, la revue finale et la fusion.
