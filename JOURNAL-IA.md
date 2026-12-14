@@ -1,5 +1,22 @@
 # Journal de sessions — Tekken Tag Tournament 2 natif
 
+## 2026-12-14 — Jalon 40 : première mise à zéro du compteur sous verrou
+
+**Ce qui a été fait :**
+- Reproduit le jalon 39, puis exécuté l’appel local qui prépare la mise à zéro, et poursuivi jusqu’au prochain auxiliaire de l’objet.
+
+**Décisions techniques prises et pourquoi :**
+- La relocation confirme une branche sans lien vers `coreinit::memset`. Le générateur de recettes refuse à juste titre cette relocation sans contrat d’appel ordinaire. Le banc privé vérifie séparément le site et traduit le préfixe jusqu’à la branche ; un pont borné reproduit uniquement la mise à zéro observée, sans modifier le générateur et sans simuler un nouvel LR.
+
+**Tests ajoutés/modifiés et ce qu'ils couvrent précisément :**
+- Sur Linux x86-64, blocs du RPX privé : douze octets d’une allocation de 56 octets sont mis à zéro depuis un motif sentinelle ; les autres octets restent intacts, hormis les écritures invitées corroborées. L’omission volontaire du pont est détectée. Le cas négatif précédent de libération du mutex reste détecté.
+
+**Limites connues / pas encore gérées :**
+- Pont privé et spécifique ; pas d’implémentation générale de `memset` ni de validation sur Wii U ou Windows. Au point d’arrêt, le verrou GHS est encore détenu, le compteur n’est pas publié et le constructeur n’a pas rendu la main.
+
+**Prochaine étape prévue :**
+- Exécuter le prochain auxiliaire de l’objet, puis suivre la publication et la libération. Atlas couvre en parallèle la matrice CR sur fragments synthétiques (B‑03).
+
 ## 2026-12-14 — B-02 : limites du mutex sériel
 
 **Ce qui a été fait :**

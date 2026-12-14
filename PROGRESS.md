@@ -303,3 +303,7 @@ La branche froide est exercée : prise du verrou GHS, demande de 56 octets et pr
 ### A-09 : fiche statique à partir d’un diagnostic A-08
 
 `python3 -B tools/explain_probe_stop.py RPX_PRIVÉ ÉVÉNEMENT_JSON` décrit le site sans relancer le banc. Vérifié sur Linux synthétique et sur trois sites privés (appel local, import GHS et instruction sans appel), sans partage d’artefacts du jeu. La suite du compteur reste au jalon 39.
+
+### Jalon 40 : première mise à zéro du compteur sous verrou
+
+Le banc privé exécute le préfixe du premier auxiliaire et reproduit le `memset` de 12 octets par un pont borné, au site de branche sans lien confirmé par relocation. Vérification avec motif non nul et omission volontaire détectée. La suite s’arrête devant le prochain auxiliaire, sans publication et avec le verrou GHS détenu.

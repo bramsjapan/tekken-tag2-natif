@@ -2,9 +2,9 @@
 
 Mise à jour : 14 décembre 2026. **Dot pilote le développement sur `main`. Astra intervient exclusivement sur `astra`.**
 
-## Situation actuelle — Jalon 39
+## Situation actuelle — Jalon 40
 
-Dot poursuit le chemin de démarrage sur `main` : l’initialisation froide du compteur atteint les premières écritures sous verrou GHS, sans publication ni libération vérifiées. A‑09 est intégrée. Atlas reprend temporairement le soutien d’outillage sur `atlas` ; B‑02 est intégrée et aucune nouvelle mission n’est ouverte. Astra est en réserve sur `astra`. Dot garde les bancs privés et la revue finale ; Atlas peut valider sous Linux une PR d’Astra, mais ne valide pas ses propres PR à la place de Dot.
+Dot poursuit le chemin de démarrage sur `main` : le premier auxiliaire a mis à zéro douze octets sur le banc, sans publication ni libération du verrou GHS. A‑09 et B‑02 sont intégrées. Atlas reprend temporairement le soutien d’outillage sur `atlas` et couvre la matrice CR (B‑03). Astra reste en réserve sur `astra`. Dot garde les bancs privés, la revue finale et les fusions.
 
 ## Historique — Démarrage sans fenêtre (jalon 30)
 
@@ -180,3 +180,12 @@ Ne pas publier d’artefacts provenant du jeu. Avant de coder, réutiliser les o
 - Tests synthétiques : appel local, import nommé, instruction sans appel, diagnostic mal formé, relocalisation incertaine. Une PR avec commande et limites. Pas de modification de `main`, du traducteur ou des bancs ; aucun RPX du jeu nécessaire.
 
 **Répartition initiale au jalon 39 :** Astra a livré les diagnostics A‑09 ; Atlas a livré B‑02. Voir la situation actuelle en tête du document.
+
+## Mission Atlas B-03 · Matrice des champs CR et des branchements conditionnels
+
+**État :** périmètre transmis à Bryanfury. **Base :** `0eb1215a5f2bc61d5ff42cc82686ed5e7c508a43`. **Branche :** `atlas`.
+
+- Ajouter uniquement `tests/check_cr_matrix.py`. Ne modifier ni le traducteur, ni les tests existants, ni `main` ou `astra`.
+- Compléter `check_branches.py` et `check_loops_map.py` sans dupliquer leurs cas : huit champs CR, signé/non signé aux frontières, propagation de SO, conservation des champs voisins, sélection de la bonne condition quand deux champs portent des résultats opposés.
+- Attendus indépendants du traducteur ; démontrer la détection d’une erreur de sélection du champ. Livrer dans une PR les commandes, les résultats réellement exécutés et les limites, ou le premier écart reproductible. Banc Linux synthétique, sans RPX privé. Dot garde la recompilation et les essais du compteur, et décide de l’intégration.
+
