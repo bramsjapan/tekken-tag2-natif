@@ -1,5 +1,24 @@
 # Journal de sessions — Tekken Tag Tournament 2 natif
 
+## 2026-12-14 — Recherche répartie et écriture entre les deux appels vérifiée
+
+**Ce qui a été fait :**
+- Ajouté [COLLABORATION.md](COLLABORATION.md) : Dot trace le démarrage, Astra se concentre sur le contrat public du verrou. Aucune intervention sur la branche `astra`.
+- Exécuté séparément les deux fragments du jeu compris entre le retour de l’acquisition et l’appel du relais de libération. Chaque fragment met à jour son propre compteur et atteint le point d’appel attendu.
+
+**Décisions techniques prises et pourquoi :**
+- Tester les instructions du jeu sans prétendre avoir testé le verrou : le point d’entrée est après l’acquisition et le point d’arrêt avant la libération. Aucune substitution du verrou ni progression fictive de la boucle.
+- Réserver à Astra la vérification documentaire. Poursuivre côté Dot après la libération en gardant la même séparation de preuves.
+
+**Tests ajoutés/modifiés et ce qu’ils couvrent précisément :**
+- Banc privé Linux x86‑64 : valeur initiale réellement chargée, compteur positif, borne positive sur 32 bits et sentinelle négative ; écriture attendue et indicateur de branche, registres et transfert jusqu’au point de contrôle. Test indépendant pour chacun des deux compteurs.
+
+**Limites connues / pas encore gérées :**
+- Les chemins après la libération, le comportement concurrent et le retour du troisième constructeur ne sont pas validés. Aucun contenu du jeu ni banc privé publié.
+
+**Prochaine étape prévue :**
+- Tracer les branches après libération pour le cas froid ; examiner la contre-expertise avant d’intégrer un modèle du verrou.
+
 ## 2026-12-14 — Le nouveau chemin mène à un verrou système
 
 **Ce qui a été fait :**

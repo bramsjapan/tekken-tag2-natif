@@ -2,15 +2,15 @@
 
 Mise à jour : 14 décembre 2026. **Dot pilote le développement sur `main`. Astra intervient exclusivement sur `astra`.**
 
-## Jalon actuel — Démarrage sans fenêtre (jalon 19)
+## Jalon actuel — Démarrage sans fenêtre (jalon 20)
 
-La boucle originale exécute ses deux premiers constructeurs sur le banc Linux x86‑64. Elle entre dans le troisième et enregistre ses deux premiers objets. Le premier nouveau trampoline mène à un chemin qui appelle `coreinit::__ghsLock`, identifié par la relocation et vérifié jusqu’au point d’appel, sans exécuter le verrou. Le quatrième constructeur fonctionne séparément, pas encore dans la boucle. Aucun démarrage complet ni résultat sous Windows n’est validé. Voir [le journal](JOURNAL-IA.md), [les preuves](PROGRESS.md) et [la feuille de route](ROADMAP.md).
+La boucle originale exécute ses deux premiers constructeurs sur le banc Linux x86‑64. Elle entre dans le troisième et enregistre ses deux premiers objets. Le premier nouveau trampoline mène à un chemin qui appelle `coreinit::__ghsLock`, identifié par la relocation et vérifié jusqu’au point d’appel, sans exécuter le verrou. Le quatrième constructeur fonctionne séparément, pas encore dans la boucle. Les deux fragments entre acquisition et libération ont été vérifiés isolément : chacun met à jour son propre compteur. Le verrou lui-même n’a pas été exécuté. Aucun démarrage complet ni résultat sous Windows n’est validé. Voir [le journal](JOURNAL-IA.md), [les preuves](PROGRESS.md) et [la feuille de route](ROADMAP.md).
 
 ## Répartition
 
 | Responsable | Tâche | État |
 | --- | --- | --- |
-| Dot | Tracer le chemin du troisième constructeur autour du verrou et du déverrouillage : branches, données protégées et prochain point d’arrêt. Préparer les tests du chemin sans changer le comportement observé. | En cours |
+| Dot | Tracer le chemin froid après libération. Les deux écritures protégées et l’atteinte du relais de libération sont désormais vérifiées séparément. Préparer des tests sans simuler un verrou fonctionnel. | En cours |
 | Astra | Faire une contre-expertise **documentaire** sur `__ghsLock` / `__ghsUnlock`. Confirmer la signature et la propriété du verrou avec une source indépendante de decaf, si possible. Dire si le 2 observé dans r3 peut être ignoré, ou si les sources ne permettent pas de trancher. Ne pas tracer le constructeur ni implémenter le runtime. | Proposée, non commencée |
 | Dot | Après la vérification du contrat, implémenter et tester le minimum requis ; faire rendre la main au troisième avant d’intégrer le quatrième à la vraie boucle. | Ensuite |
 
