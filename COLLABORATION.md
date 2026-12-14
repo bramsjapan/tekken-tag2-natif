@@ -166,3 +166,13 @@ Ne pas publier d’artefacts provenant du jeu. Avant de coder, réutiliser les o
 | Fichier autorisé | Ajouter uniquement `tests/check_mutex_stress.py`. Ne modifier ni le modèle, ni les tests existants, ni le traducteur, ni `main` ou `astra`. |
 | Contrôle indépendant | Comparer les deux zones et les champs utiles de l’état invité avant/après chaque refus ; confirmer que libérer depuis la profondeur maximale décrémente sans vider la liste. Ne pas répéter les seuls cas ordinaires déjà couverts par `check_mutex_pair.py`. |
 | Non-doublon et livraison | Aucun RPX nécessaire. Dot reste sur le compteur du chemin natif ; ne pas retracer ou implémenter les services Nintendo. Une PR de tests, avec les résultats réellement exécutés et les limites. Aucun changement de modèle dans cette mission. |
+
+## Mission Astra A-09 · Expliquer un arrêt A-08 sans relancer
+
+**État :** mission confiée via Bryanfury. **Base :** `884279ad0801156b90441f6f97e4e9e869109325`. **Branche :** `astra` uniquement.
+
+- Ajouter uniquement `tools/explain_probe_stop.py` et `tests/check_explain_probe_stop.py` : événement A‑08 (PC, catégorie, statut) et RPX local en entrée ; fiche structurée avec cible uniquement si vérifiable.
+- Réutiliser A‑03 et le parseur. Distinguer import nommé, appel local corroboré après relocation, et cible incertaine ; le site d’un hook peut être distinct de la cause interne. Ni inférence de bornes de fonction, ni recette exécutable, ni relance.
+- Tests synthétiques : appel local, import nommé, instruction sans appel, diagnostic mal formé, relocalisation incertaine. Une PR avec commande et limites. Pas de modification de `main`, du traducteur ou des bancs ; aucun RPX du jeu nécessaire.
+
+**Répartition au jalon 39 :** Atlas garde la validation indépendante et B‑02 ; Astra prend les diagnostics. Dot suit l’initialisation du compteur sous verrou sur `main`.

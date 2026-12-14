@@ -23,3 +23,5 @@ Mise à jour à chaque résultat vérifié ; journal et commandes de reproductio
 
 
 Pour le détail chronologique des jalons, voir [le journal](JOURNAL-IA.md) et [les progrès vérifiés](PROGRESS.md).
+
+**Jalon 39 :** prise du verrou et première allocation de l’initialisation du compteur vérifiées sur le banc. Publication, libération et retour restent à vérifier.

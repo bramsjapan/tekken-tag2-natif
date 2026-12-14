@@ -295,3 +295,7 @@ Sur le banc privé, le même objet construit à froid est réutilisé : le garde
 ### Assurance qualité B-01 : stress du tas synthétique
 
 Fragmentation, double contrainte alignement/capacité de table et séquence déterministe d’allocations/libérations sont vérifiées par une carte d’occupation indépendante. Suite complète : 111 tests. Aucun défaut reproduit par ces essais et aucun changement de modèle. Le dernier jalon de démarrage reste le jalon 38.
+
+### Jalon 39 : entrée dans l’initialisation protégée du compteur
+
+La branche froide est exercée : prise du verrou GHS, demande de 56 octets et premières écritures. Au point d’arrêt, le verrou est encore détenu, et le pointeur du compteur reste nul. La publication, l’incrément et le retour ne sont pas encore vérifiés.

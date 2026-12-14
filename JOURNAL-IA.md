@@ -1,5 +1,22 @@
 # Journal de sessions — Tekken Tag Tournament 2 natif
 
+## 2026-12-14 — Jalon 39 : entrée dans l’initialisation protégée du compteur
+
+**Ce qui a été fait :**
+- Après le passage chaud validé au jalon 38, le vrai appel lit le pointeur du compteur. Sur le banc froid reconstruit, ce mot du RPX est initialement nul. Le code entre dans l’initialisation du compteur, acquiert le verrou global GHS, demande 56 octets et écrit les premiers champs.
+
+**Décisions techniques prises et pourquoi :**
+- Réutiliser les modèles sériels distincts pour le tas, le verrou GHS et les mutex. Ne pas enregistrer un faux retour ou déverrouillage. Les mêmes objets et allocations sont conservés dans le banc.
+
+**Tests ajoutés/modifiés et ce qu'ils couvrent précisément :**
+- Banc Linux privé via A‑06/A‑07 : origine du mot global lue dans le RPX, site d’import exact pour le verrou, propriétaire/profondeur au point d’arrêt, allocation distincte, premières écritures et non-publication du compteur. Le cas négatif précédent détecte toujours l’oubli de la deuxième libération d’OSMutex.
+
+**Limites connues / pas encore gérées :**
+- Banc isolé et services modélisés. Le compteur global n’est pas encore initialisé ni incrémenté dans cet essai ; le verrou est détenu à l’arrêt prévu. Aucun retour complet du troisième constructeur.
+
+**Prochaine étape prévue :**
+- Suivre les auxiliaires qui terminent l’initialisation, puis vérifier sa publication, l’équilibre du verrou et la mise à jour du compteur. A‑09 explique les arrêts sans rien relancer.
+
 ## 2026-12-14 — B-01 : stress du modèle sériel de tas vérifié
 
 **Ce qui a été fait :**
