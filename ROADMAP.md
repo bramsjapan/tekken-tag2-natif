@@ -26,3 +26,5 @@ Mise à jour à chaque résultat vérifié ; journal et commandes de reproductio
 **Jalon 29 :** deux routines internes supplémentaires rendent la main sur le banc. Continuer la chaîne du troisième constructeur et réduire les raccords explicites. En parallèle, la projection du rapport indépendant doit faciliter la sélection de groupes sans augmenter la limite du traducteur.
 
 **Jalon 30 :** le chemin atteint la première prise d’`OSMutex` dans l’allocateur interne. La prochaine cible est le contrat de prise et de libération sur le parcours sériel, avant tout test de concurrence.
+
+**Jalon 31 :** le premier appel à l’allocateur interne revient sur le banc après une paire prise/libération du même mutex. Le modèle est sériel. Poursuivre la deuxième allocation, puis la suite du troisième constructeur ; le démarrage sans fenêtre n’est pas encore validé.

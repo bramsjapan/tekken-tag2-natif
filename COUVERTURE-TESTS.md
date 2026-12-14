@@ -22,6 +22,9 @@ Cette liste distingue les cas exécutés, les refus intentionnels et les zones n
 
 | `check_project_analysis_manifest.py` | Égalité du groupe et du C sur fixture ; arête absente conservée ; flux découpé, JSON malformé, validation des champs, plafond de sortie et remplacement atomique de la destination. | Ne valide ni toutes les arêtes ni tous les groupes d’un rapport réel ; projection réelle et banc vérifiés séparément en privé. |
 
+| `check_allocator_ops.py` | `and.` / `andc.` / `subf.` et CR0 avec SO, chargement indexé avec mise à jour et accès absent sans clobber, refus RA invalide ; compilation stricte et épuisement d’un saut arrière inconditionnel. | Pas les exceptions matérielles, ni toutes les formes OE/Rc. |
+| `check_mutex_pair.py` | Acquisition, erreurs avant écriture, récursion, propriétaire/profondeur, liens de la liste du seul mutex détenu et libération complète. | Ni concurrence ni preuve de parité Nintendo ; le contrôle de libération omise dans le parcours du jeu est privé. |
+
 ## Quelle chaîne utilise quel test ?
 
 - `translate.py` est le prototype autonome pour petits blocs linéaires. `verify-leaf.sh` exécute une addition signée immédiate avec débordement sur 32 bits et vérifie les autres registres. Cela **ne valide pas** les fonctions du RPX ni les deux autres instructions reconnues par ce script.

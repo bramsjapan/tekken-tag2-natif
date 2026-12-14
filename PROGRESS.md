@@ -239,3 +239,7 @@ Reproduire : `python3 -B tests/check_link.py -v` ; ajouter `CHECK_WINDOWS=1` pou
 ### Jalon 30, outillage parallèle : projection A-02
 
 La [PR #1](https://github.com/bramsjapan/tekken-tag2-natif/pull/1) permet de projeter le rapport privé (415 510 644 → 7 440 262 octets) vers l’entrée actuelle de `compile_group.py`, sans relever son plafond de 256 Mio. Comparaison exacte des champs retenus de chaque fiche à un décodage indépendant ; groupe réel déjà validé recompilé en C identique puis testé sur Linux x86-64. Aucun nouvel appel système exécuté ; le démarrage reste arrêté devant `OSLockMutex`. Utilisation : `python3 -B tools/project_analysis_manifest.py RAPPORT_PRIVÉ PROJECTION_PRIVÉE`.
+
+### Jalon 31 : première allocation interne protégée vérifiée en sériel
+
+Le banc passe la paire prise/libération et vérifie le retour natif du sous-programme. Taille demandée 84, arrondi 88, bloc séparé du reste de l’espace libre avec vérification du pointeur et des deux en-têtes. La liste des mutex détenus, le propriétaire et la profondeur reviennent à zéro. Le mutant privé qui saute la libération retourne un pointeur mais échoue au contrôle d’équilibrage. Modèle limité à un thread de test et au cas sans attente, sans preuve de parité Nintendo. Dans l’appelant, la deuxième allocation et la prochaine initialisation sont identifiées en statique seulement.

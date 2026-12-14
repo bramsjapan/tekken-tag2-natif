@@ -1,5 +1,26 @@
 # Journal de sessions — Tekken Tag Tournament 2 natif
 
+## 2026-12-14 — Jalon 31 : l’allocateur prend et relâche le même mutex
+
+**Ce qui a été fait :**
+- Le banc natif atteint la vraie prise puis la libération du même mutex dans l’allocateur. Sur le parcours exercé, l’allocateur sépare le bloc demandé du reste de l’espace libre, restitue un pointeur à son appelant et restaure sa pile.
+- Les relocations de cet allocateur identifient un site de prise, deux sites de libération, et une initialisation sur un autre chemin. Seul le site de libération du parcours d’allocation réussi a été atteint en exécution.
+
+**Décisions techniques prises et pourquoi :**
+- Modèle sériel limité à un thread courant et un mutex distinct détenu, sans attente. Écrire propriétaire, profondeur et les deux extrémités de la liste invoquée par [WUT](https://github.com/devkitPro/wut/blob/e278713e089927d330f52955db1fa53507bbed72/include/coreinit/thread.h), avec prise et libération recoupées dans [decaf](https://github.com/decaf-emu/decaf-emu/blob/e6c528a20a41c34e0f9eb91dd3da40f119db2dee/src/libdecaf/src/cafe/libraries/coreinit/coreinit_mutex.cpp#L42-L184) et [Cemu](https://github.com/cemu-project/Cemu/blob/fa7a265e0370d7d740917b1b5a23bae7978133c4/src/Cafe/OS/libs/coreinit/coreinit_Synchronization.cpp#L231-L324). Utiliser un thread de banc explicite, pas prétendre avoir exécuté le service Nintendo.
+- Les branches hors périmètre et les états de verrou non modélisés s’arrêtent explicitement.
+
+**Tests ajoutés/modifiés et ce qu'ils couvrent précisément :**
+- Tests synthétiques écrits d’abord : opérations logiques et soustraction avec mise à jour CR0, chargement indexé avec mise à jour et refus sans clobber sur accès absent, saut arrière inconditionnel compilé avec budget.
+- Modèle mutex : propriétaire, profondeur, récursion, file des mutex détenus et effets invités minimaux ; refus sans écriture sur attente, mauvais acteur, file incohérente ou mappage incomplet. Suite synthétique complète réussie.
+- Banc privé Linux x86-64 : même état invité jusqu’au retour de l’allocateur, bonne adresse de données, métadonnées de séparation cohérentes et propriétaire/profondeur/liste redevenus vides. Si on omet volontairement le hook de libération, l’allocateur rend quand même un pointeur mais le banc détecte que le verrou est resté pris.
+
+**Limites connues / pas encore gérées :**
+- Pas de contention, de priorité, d’annulation ni de comportement matériel Nintendo démontré. Les deux sites de libération ne sont pas tous deux exécutés. Le troisième constructeur n’a pas rendu la main.
+
+**Prochaine étape prévue :**
+- Reprendre au retour dans l’appelant : le statique montre une deuxième allocation avec demandes taille et alignement à 32, puis une nouvelle initialisation de mutex. Vérifier ce chemin avant d’étendre le modèle.
+
 ## 2026-12-14 — A-02 : le vrai rapport passe dans le compilateur de groupes
 
 **Ce qui a été fait :**

@@ -204,7 +204,7 @@ def emit_sparse_functions(funcs: dict[int,bytes], entry: int, permit_dynamic=Tru
                         condition=f"((s->cr >> {bit}) & 1u) == {expected_bit}u"
                     lines.append(f"  if ({condition}) {{ {jump} }}")
                 else:
-                    lines.append(f"  {jump}")
+                    lines.extend(f"  {stmt}" for stmt in transit)
             elif (w & 0xfc00ffff) == 0x4c000020 and ((w>>21)&31) in (4,5,12,13):
                 if not returns:
                     raise ValueError("conditional LR return without a return contract")
@@ -315,9 +315,12 @@ def emit_sparse_functions(funcs: dict[int,bytes], entry: int, permit_dynamic=Tru
                 lines += [f"  u32 minuend{i}=(u32){imm}, subtrahend{i}=s->r[{a}];",
                           f"  s->r[{d}] = minuend{i}-subtrahend{i};",
                           f"  s->xer = (s->xer & ~0x20000000u) | (minuend{i}>=subtrahend{i} ? 0x20000000u : 0u);"]
-            elif (w & 0xfc0007ff) == 0x7c000050:
+            elif (w & 0xfc0007fe) == 0x7c000050:
                 b=(w>>11)&31
                 lines.append(f"  s->r[{d}] = s->r[{b}] - s->r[{a}];")
+                if w&1:
+                    lines += [f"  u32 cr0_{i} = (s->r[{d}] & 0x80000000u ? 8u : s->r[{d}] ? 4u : 2u) | (s->xer >> 31);",
+                              f"  s->cr = (s->cr & 0x0fffffffu) | (cr0_{i} << 28);"]
             elif (w & 0xfc0007ff) == 0x7c00012e:
                 b=(w>>11)&31
                 base_expr=f"s->r[{a}]" if a else "0u"
@@ -343,13 +346,18 @@ def emit_sparse_functions(funcs: dict[int,bytes], entry: int, permit_dynamic=Tru
                           f"  if (!ptr{i}) return -1;",
                           f"  ppc_store_word(ptr{i}, s->r[{d}]);",
                           f"  s->r[{a}] = addr{i};"]
-            elif (w & 0xfc0007ff) == 0x7c00002e:
+            elif (w & 0xfc0007ff) in (0x7c00002e,0x7c00006e):
                 b=(w>>11)&31
+                update=(w & 0x7ff)==0x6e
+                if update and (not a or a==d):
+                    raise ValueError("invalid base register for indexed update-form load")
                 src=f"s->r[{a}]" if a else "0u"
                 lines += [f"  u32 addr{i} = {src} + s->r[{b}];",
                           f"  u8 *ptr{i} = ppc_word(s, addr{i}, PPC_READ);",
                           f"  if (!ptr{i}) return -1;",
                           f"  s->r[{d}] = ppc_load_word(ptr{i});"]
+                if update:
+                    lines.append(f"  s->r[{a}] = addr{i};")
             elif w >> 26 in (20,21):
                 sh,mb,me=(w>>11)&31,(w>>6)&31,(w>>1)&31
                 valid=range(mb,me+1) if mb<=me else [*range(mb,32),*range(0,me+1)]
@@ -402,9 +410,10 @@ def emit_sparse_functions(funcs: dict[int,bytes], entry: int, permit_dynamic=Tru
                     lines.append(f"  ppc_store_word(ptr{i}, s->r[{d}]);")
                 if update:
                     lines.append(f"  s->r[{a}] = addr{i};")
-            elif (w & 0xfc0007fe) == 0x7c000378:
+            elif (w & 0xfc0007fe) in (0x7c000378,0x7c000038,0x7c000078):
                 b=(w>>11)&31
-                lines.append(f"  s->r[{a}] = s->r[{d}] | s->r[{b}];")
+                op={0x378:"|",0x038:"&",0x078:"& ~"}[w & 0x7fe]
+                lines.append(f"  s->r[{a}] = s->r[{d}] {op} s->r[{b}];")
                 if w&1:
                     lines += [f"  u32 cr0_{i} = (s->r[{a}] & 0x80000000u ? 8u : s->r[{a}] ? 4u : 2u) | (s->xer >> 31);",
                               f"  s->cr = (s->cr & 0x0fffffffu) | (cr0_{i} << 28);"]
