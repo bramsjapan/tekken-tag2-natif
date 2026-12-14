@@ -1,5 +1,22 @@
 # Journal de sessions — Tekken Tag Tournament 2 natif
 
+## 2026-12-14 — Jalon 42 : premier caractère copié sous verrou
+
+**Ce qui a été fait :**
+- Reproduit le jalon 41 et raccordé l’affectation de la chaîne. Le vrai code confirme que la source est en dehors de l’objet et choisit le stockage court. Le banc reproduit la copie d’un octet au site importé identifié et le code traduit écrit la longueur.
+
+**Décisions techniques prises et pourquoi :**
+- Le pont `memcpy` est privé et borné au cas observé. L’autre site de copie, non atteint, n’a pas de comportement supposé. Arrêt explicite avant `stbx`, qui doit écrire le nouveau zéro de fin ; pas de retour simulé ni de publication.
+
+**Tests ajoutés/modifiés et ce qu'ils couvrent précisément :**
+- Banc Linux du RPX privé : source distincte, octet d’origine jusque dans l’objet court, longueur à 1, capacité inchangée, autres octets sentinelles conservés, verrou GHS encore détenu et global non publié. Omission volontaire de la copie détectée lors de la comparaison mémoire ; le cas négatif précédent reste actif. Un fragment synthétique reproduit le refus actuel de `stbx`.
+
+**Limites connues / pas encore gérées :**
+- Pas d’implémentation générale de `memcpy`, pas d’écriture du terminateur ni de retour complet. Pas d’exécution Windows.
+
+**Prochaine étape prévue :**
+- Atlas traite `stbx` sur un test autonome (B‑07). Dot conserve le retour, puis la publication du compteur et la libération. Pas de nouvelle optimisation de B‑06.
+
 ## 2026-12-14 — B-06 : aperçu statique relu et mesuré
 
 **Ce qui a été fait :**

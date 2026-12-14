@@ -311,3 +311,7 @@ Le banc privé exécute le préfixe du premier auxiliaire et reproduit le `memse
 ### Jalon 41 : initialisation de la chaîne et lecture de longueur sous verrou
 
 B‑05 ajoute `lbzu`. Sur le vrai RPX, la routine de longueur fonctionne isolément, et le banc intégré exécute l’initialisation de l’objet chaîne court puis mesure la source avant l’affectation. Le verrou GHS demeure acquis, le pointeur global n’est pas publié, et la branche qui effectuerait une copie n’a pas été exécutée dans ce banc.
+
+### Jalon 42 : copie dans la chaîne courte, avant terminateur
+
+Le banc passe le contrôle de non-aliasage, le pont de copie d’un octet et l’écriture de la longueur. L’omission volontaire du pont est détectée. L’arrêt est placé avant l’écriture indexée de l’octet nul par `stbx`, encore refusée par le traducteur. Verrou GHS toujours détenu ; compteur non publié.

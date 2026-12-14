@@ -2,9 +2,9 @@
 
 Mise à jour : 14 décembre 2026. **Dot pilote le développement sur `main`. Astra intervient exclusivement sur `astra`.**
 
-## Situation actuelle — Jalon 41
+## Situation actuelle — Jalon 42
 
-Dot poursuit le chemin de démarrage sur `main` : la chaîne courte est initialisée et la longueur de sa source est mesurée sous verrou. L’affectation et la publication restent à faire. B‑05 est intégrée ; Atlas reprend temporairement le soutien d’outillage sur `atlas`, ; B‑06 est intégrée et aucune nouvelle mission n’est ouverte. Astra reste en réserve sur `astra`. Dot garde les bancs privés, la revue finale et les fusions.
+Dot poursuit le chemin de démarrage sur `main` : la copie vers l’objet court et l’écriture de longueur sont vérifiées avant le terminateur. Atlas prend B‑07 sur `atlas` pour traduire `stbx`. Pas d’optimisation supplémentaire de B‑06. Astra reste en réserve sur `astra`. Dot garde le banc privé et la revue finale.
 
 ## Historique — Démarrage sans fenêtre (jalon 30)
 
@@ -212,3 +212,10 @@ Ne pas publier d’artefacts provenant du jeu. Avant de coder, réutiliser les o
 - Ajouter `tools/preview_checkpoint_blocks.py` et `tests/check_preview_checkpoint_blocks.py`. Entrée RPX local et 1 à 8 plages .text décidées par Dot, alignées et non superposées, 16 Kio cumulés maximum. Sortie JSON par adresse.
 - Réutiliser le scan A‑07, le parseur, les classifications A‑03/A‑09 et le traducteur. Distinguer rejet de traduction établi, transfert à examiner et cas indéterminé. Ne rien inférer sur le chemin exécuté. Pas de nouveau décodeur, de recette, de compilation, de relance ou de modification de permissions.
 - Vérifier sur fixtures plusieurs obstacles malgré le premier, import nommé, saut indirect non résolu, saut hors fenêtre qui n’est pas un rejet d’opcode, limites des plages et scan unique. Dot comparera au relevé privé du jalon 41 avant intégration. Aucune copie du RPX requise.
+
+## Mission Atlas B-07 · Implémenter stbx
+
+**État :** périmètre transmis à Bryanfury. **Base :** `86d8515113e61c8f814f263b804b5dcf38bd1e00`. **Branche :** `atlas`.
+
+- Le banc du jalon 42 atteint l’écriture du zéro final, une `stbx` refusée sur un fragment synthétique. Modifier seulement `ppc_link.py` et ajouter `tests/check_stbx.py`. Ajouter `stbx`, pas `stbux`.
+- Tester base plus index sur 32 bits, RA nul, octet bas seul et adresse non alignée, source aussi utilisée dans l’adresse, conservation des registres, et refus atomique sans droit ni zone. Tests ciblés et suite complète, aucun RPX et aucune modification de `main`. Dot garde le chemin réel et la fusion.
