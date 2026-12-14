@@ -64,11 +64,15 @@ def emit_calls(section: bytes, base: int, funcs: dict[int, int], entry: int) -> 
     return emit_sparse_functions(sparse,entry)
 
 def emit_sparse_functions(funcs: dict[int,bytes], entry: int, permit_dynamic=True,
-                          *, checkpoint=False, import_calls=None) -> str:
+                          *, checkpoint=False, import_calls=None, checkpoint_skips=()) -> str:
     """Emit C without copying the address gaps between selected functions."""
     if entry not in funcs or len(funcs) > 256 or sum(map(len,funcs.values())) > 65536:
         raise ValueError("invalid entry or outside prototype size limit")
     hooks=dict(import_calls or {})
+    skips=set(checkpoint_skips)
+    used_skips=set()
+    if skips and not checkpoint:
+        raise ValueError("skips require checkpoint mode")
     if checkpoint and len(funcs)!=1:
         raise ValueError("checkpoint mode requires one bounded prefix")
     if hooks and (not checkpoint or any(not 0<x<=0xffff for x in hooks.values())):
@@ -85,16 +89,19 @@ def emit_sparse_functions(funcs: dict[int,bytes], entry: int, permit_dynamic=Tru
         if not permit_dynamic and any(w in (BCTR,BCTRL) for w in insns):
             raise ValueError(f"unresolved indirect closure in function {start:08x}")
         if checkpoint:
-            if any(w in (BLR,BCTR,BCTRL) or w>>26==16 or (w>>26==18 and (w&3)!=1)
-                   for w in insns):
-                raise ValueError("checkpoint prefix must be straight-line except bound calls")
             work=insns
+            for i,w in enumerate(work):
+                pc=start+i*4
+                if pc not in skips and (w in (BLR,BCTR,BCTRL) or (w>>26==18 and (w&3) not in (0,1))):
+                    raise ValueError("unsupported transfer in checkpoint prefix")
         else:
             if insns[-1] not in (BLR,BCTR) or any(w in (BLR,BCTR) for w in insns[:-1]):
                 raise ValueError("only a final BLR or BCTR is supported")
             work=insns[:-1]
         local_branches={}
         for i,w in enumerate(work):
+            if start+i*4 in skips:
+                continue
             op=w>>26
             if op==16 or (op==18 and not (w&1)):
                 if w&2 or (op==16 and (w&1 or ((w>>21)&31) not in (4,5,12,13,16,17,18,19))):
@@ -102,7 +109,10 @@ def emit_sparse_functions(funcs: dict[int,bytes], entry: int, permit_dynamic=Tru
                 sign,mask=(0x8000,0xfffc) if op==16 else (0x02000000,0x03fffffc)
                 disp=((w&mask)^sign)-sign
                 dest=i+disp//4
-                if not 0<=dest<len(insns):
+                if checkpoint:
+                    if not i<dest<=len(insns):
+                        raise ValueError("checkpoint branch must stay forward within prefix")
+                elif not 0<=dest<len(insns):
                     raise ValueError("branch target must stay within this function")
                 local_branches[i]=dest
         labels=set(local_branches.values())
@@ -111,6 +121,10 @@ def emit_sparse_functions(funcs: dict[int,bytes], entry: int, permit_dynamic=Tru
             if i in labels:
                 lines.append(f"L_{i}: ;")
             pc = start + i * 4
+            if pc in skips:
+                used_skips.add(pc)
+                lines.append("  return -8; /* explicitly unimplemented checkpoint path */")
+                continue
             d, a = (w >> 21) & 31, (w >> 16) & 31
             if i in local_branches:
                 dest=local_branches[i]
@@ -200,14 +214,28 @@ def emit_sparse_functions(funcs: dict[int,bytes], entry: int, permit_dynamic=Tru
             elif (w & 0xfc0007ff) == 0x7c000378:
                 b=(w>>11)&31
                 lines.append(f"  s->r[{a}] = s->r[{d}] | s->r[{b}];")
+            elif w >> 26 in (12,13):
+                imm=((w&0xffff)^0x8000)-0x8000
+                lines += [f"  u32 lhs{i} = s->r[{a}];",
+                          f"  u32 sum{i} = lhs{i} + (u32){imm};",
+                          f"  s->xer = (s->xer & ~0x20000000u) | (sum{i} < lhs{i} ? 0x20000000u : 0u);",
+                          f"  s->r[{d}] = sum{i};"]
+                if w>>26==13:
+                    lines += [f"  u32 cr0_{i} = (sum{i} & 0x80000000u ? 8u : sum{i} ? 4u : 2u) | (s->xer >> 31);",
+                              f"  s->cr = (s->cr & 0x0fffffffu) | (cr0_{i} << 28);"]
+            elif w >> 26 == 15:
+                rhs=(w&0xffff)<<16
+                src=f"s->r[{a}]" if a else "0u"
+                lines.append(f"  s->r[{d}] = {src} + 0x{rhs:08x}u;")
             elif w >> 26 == 14:
                 imm = ((w & 0xffff) ^ 0x8000) - 0x8000
                 src = f"s->r[{a}]" if a else "0u"
                 lines.append(f"  s->r[{d}] = {src} + (u32){imm};")
             else:
                 raise ValueError(f"unsupported opcode at {pc:08x}")
-        if len(insns)-1 in labels:
-            lines.append(f"L_{len(insns)-1}: ;")
+        terminal_label=len(insns) if checkpoint else len(insns)-1
+        if terminal_label in labels:
+            lines.append(f"L_{terminal_label}: ;")
         if checkpoint:
             bodies[start] = lines + ["  return 1; /* checkpoint, not guest return */"]
         elif insns[-1] == BCTR:
@@ -217,6 +245,8 @@ def emit_sparse_functions(funcs: dict[int,bytes], entry: int, permit_dynamic=Tru
         else:
             bodies[start] = lines + ["  return s->lr == expected ? 0 : -1;"]
         edges[start] = targets
+    if used_skips!=skips:
+        raise ValueError("unused checkpoint skip address")
     if used_hooks!=set(hooks):
         raise ValueError("unused checkpoint import binding")
     seen, active = set(), set()
