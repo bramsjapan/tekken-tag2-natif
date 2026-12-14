@@ -1,5 +1,23 @@
 # Journal de sessions — Tekken Tag Tournament 2 natif
 
+## 2026-12-14 — A-05 : banc Windows x64 compilé et inspecté, non lancé
+
+**Ce qui a été fait :**
+- Relu et intégré la [PR d’Astra](https://github.com/bramsjapan/tekken-tag2-natif/pull/4). Le lanceur reproduit le groupe synthétique déjà couvert par `check_link.py`. Il construit puis inspecte le PE dans un répertoire temporaire, sans accepter un exécutable fourni.
+
+**Décisions techniques prises et pourquoi :**
+- Conserver deux résultats séparés : inspection du format PE32+ x86-64 et exécution réelle sur Windows. Par défaut, l’outil ne lance rien. L’option `--run` exige le contrôle de l’hôte et ne peut lancer que l’exécutable produit dans la session courante.
+
+**Tests ajoutés/modifiés et ce qu'ils couvrent précisément :**
+- Suite complète : 83 tests réussis, dont comparaison du C avec le scénario synthétique existant, refus des PE malformés et des architectures inattendues, du compilateur en échec et du mauvais retour d’un banc simulé.
+- Sous Linux cloud, la CLI a réellement compilé un PE x64 ; `file` et `objdump -f` ont confirmé le format en plus du contrôle du lanceur. La CLI annonce `not_run`, et `--run` est rejetée sous Linux.
+
+**Limites connues / pas encore gérées :**
+- Aucun lancement sur Windows et aucun fichier du jeu utilisé. L’inspection du PE n’est pas une preuve de compatibilité des services du jeu ni du comportement du chargeur Windows.
+
+**Prochaine étape prévue :**
+- Continuer le chemin principal du jalon 35 ; réserver le lancement du banc Windows synthétique à un hôte Windows natif autorisé.
+
 ## 2026-12-14 — Jalon 35 : origine du pointeur confirmée et A-04 intégrée
 
 **Ce qui a été fait :**

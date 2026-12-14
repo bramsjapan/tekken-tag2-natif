@@ -259,3 +259,7 @@ Le banc privé suit les retours du cadre reconstruit, vérifie que le pointeur d
 ### Jalon 35 : branche non nulle justifiée sur le parcours froid
 
 Le prologue réel fixe la base du receveur, dont la case est remplie par la routine précédente. Le sous-programme lit ce pointeur non nul et le transmet par le chemin correspondant aux champs de mode froid observés. Le banc s’arrête au prochain appel. En parallèle, A‑04 remplace une génération privée à l’identique ; le banc est recompilé et repasse. La sortie reste privée.
+
+### Outillage A-05 : contrôle et lancement du banc Windows dissociés
+
+`python3 -B tools/windows_smoke.py` construit et inspecte le banc synthétique x64. Exécuter explicitement avec `--run` nécessite un hôte Windows x64 non émulé et le banc est recompilé localement. Vérifié dans le cloud : compilation et contrôle PE32+ x64, pas de lancement Windows. Cet outillage ne change pas le point atteint au jalon 35.

@@ -32,6 +32,8 @@ Cette liste distingue les cas exécutés, les refus intentionnels et les zones n
 
 | `check_emit_checkpoint.py` | Recette JSON stricte, adresse locale calculée après relocation, import vérifié par nom, cibles et slots refusés, arrêts et refus explicites, sortie inchangée si erreur. | Ne déduit ni chemins réellement exécutés ni contrats des services. Un bloc réel et son banc ont été comparés séparément en privé. |
 
+| `check_windows_smoke.py` | C synthétique identique au test de liaison ; contraintes des en-têtes PE, machine x64, répertoire temporaire, garde d’hôte, refus d’un fichier incomplet, et codes d’échec simulés. | Pas de lancement Windows dans ces tests. La compilation et le type PE32+ x64 ont été contrôlés séparément sous Linux. |
+
 ## Quelle chaîne utilise quel test ?
 
 - `translate.py` est le prototype autonome pour petits blocs linéaires. `verify-leaf.sh` exécute une addition signée immédiate avec débordement sur 32 bits et vérifie les autres registres. Cela **ne valide pas** les fonctions du RPX ni les deux autres instructions reconnues par ce script.
