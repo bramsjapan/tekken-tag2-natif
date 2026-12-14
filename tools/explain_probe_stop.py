@@ -23,6 +23,7 @@ REASONS = {
     "explicit_stop": "arrêt volontaire avant instruction",
     "uncovered_path": "chemin explicitement non couvert",
     "hook_failure": "échec du hook : site d’appel, cause interne non établie",
+    "memory_refused": "accès mémoire refusé à cette instruction, cause non établie",
 }
 
 
@@ -40,22 +41,32 @@ def validate_event(event):
         raise ValueError("expected signed 32-bit status")
     if ((category == "explicit_stop" and status != 1)
             or (category == "uncovered_path" and status != -8)
+            or (category == "memory_refused" and status != -1)
             or (category == "hook_failure" and status == 0)):
         raise ValueError("status inconsistent with A-08 category")
     return pc, category, status
 
 
-def static_target(image, pc):
-    """Return (target, uncertainty). Never interpret an unresolved placeholder."""
+def _inspect_site(image, pc):
+    """Validate the image and PC independently of any target inference."""
     ti, base, limit = _text_range(image, pc, pc + 4)
     selection = image.relocation_batch([(pc, pc + 4)])
     try:
         records = next(selection)
     except ValueError:
         # The global scan succeeded, but the selected writes conflict.
-        return None, "ambiguous_relocation"
+        return None
 
     word = image.section_data(ti)[pc - base:pc - base + 4]
+    return base, limit, word, records
+
+
+def static_target(image, pc):
+    """Return (target, uncertainty). Never interpret an unresolved placeholder."""
+    site = _inspect_site(image, pc)
+    if site is None:
+        return None, "ambiguous_relocation"
+    base, limit, word, records = site
     if int.from_bytes(word, "big") & 0xFC000003 != 0x48000001:
         return None, "no_direct_bl"
     if records:
@@ -93,9 +104,13 @@ def static_target(image, pc):
 
 def explain_probe_stop(raw, event):
     pc, category, status = validate_event(event)
-    target, uncertainty = static_target(RPX(raw), pc)
+    image = RPX(raw)
     result = {"pc": f"0x{pc:08x}", "category": category, "status": status,
               "reason": REASONS[category], "scope": "static_only"}
+    if category == "memory_refused":
+        _inspect_site(image, pc)
+        return result
+    target, uncertainty = static_target(image, pc)
     if target is None:
         result["uncertainty"] = uncertainty
     else:

@@ -72,9 +72,10 @@ def emit_sparse_functions(funcs: dict[int,bytes], entry: int, permit_dynamic=Tru
 
     With checkpoint_diagnostics=True, the harness supplies a passive callback
     void guest_checkpoint_diagnostic(u32 pc, const char *category, int status).
-    Stable categories: explicit_stop, uncovered_path and hook_failure. For a
-    failed hook, pc identifies the guest call site, not necessarily the origin
-    of the error. Normal returns and implicit end-of-prefix exits are silent.
+    Stable categories: explicit_stop, uncovered_path, hook_failure and
+    memory_refused. A failed hook reports the guest call site. A refused
+    simple access reports the instruction PC, not the effective address.
+    Normal returns and implicit end-of-prefix exits are silent.
     """
     if type(checkpoint_diagnostics) is not bool or (checkpoint_diagnostics and not checkpoint):
         raise ValueError("checkpoint diagnostics require boolean checkpoint opt-in")
@@ -121,6 +122,14 @@ def emit_sparse_functions(funcs: dict[int,bytes], entry: int, permit_dynamic=Tru
         return [f"  if (status{i}) {{",
                 f'    guest_checkpoint_diagnostic(0x{pc:08x}u, "hook_failure", status{i});',
                 f"    return status{i};",
+                "  }"]
+
+    def simple_access_guard(pc, i):
+        if not checkpoint_diagnostics:
+            return [f"  if (!ptr{i}) return -1;"]
+        return [f"  if (!ptr{i}) {{",
+                f'    guest_checkpoint_diagnostic(0x{pc:08x}u, "memory_refused", -1);',
+                "    return -1;",
                 "  }"]
 
     used_indirect_hooks=set()
@@ -443,7 +452,7 @@ def emit_sparse_functions(funcs: dict[int,bytes], entry: int, permit_dynamic=Tru
                     offset=f"s->r[{(w>>11)&31}]"
                 lines += [f"  u32 addr{i} = {src} + {offset};",
                           f"  u8 *ptr{i} = ppc_byte(s, addr{i}, PPC_WRITE);",
-                          f"  if (!ptr{i}) return -1;",
+                          *simple_access_guard(pc, i),
                           f"  *ptr{i} = (u8)s->r[{d}];"]
             elif w >> 26 in (32, 33, 34, 35, 36, 37):
                 op=w>>26
@@ -457,8 +466,8 @@ def emit_sparse_functions(funcs: dict[int,bytes], entry: int, permit_dynamic=Tru
                 mode = "PPC_READ" if load else "PPC_WRITE"
                 access = "ppc_byte" if byte_load else "ppc_word"
                 lines += [f"  u32 addr{i} = {src} + (u32){imm};",
-                          f"  u8 *ptr{i} = {access}(s, addr{i}, {mode});",
-                          f"  if (!ptr{i}) return -1;"]
+                          f"  u8 *ptr{i} = {access}(s, addr{i}, {mode});"]
+                lines += simple_access_guard(pc, i)
                 if byte_load:
                     lines.append(f"  s->r[{d}] = *ptr{i};")
                 elif load:
