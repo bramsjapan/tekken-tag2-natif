@@ -8,12 +8,12 @@ Mise à jour à chaque résultat vérifié ; journal et commandes de reproductio
 | 2. Démontrer la chaîne de recompilation | ✅ | Première mini-routine, corrections d’adresses, appels directs, conditions et pile vérifiés. Compilation PE x64 d’un banc inspectée. |
 | 3. Étendre le traducteur et sa mémoire | 🟡 | Boucles, mémoire multizone et appels indirects vers des entrées connues validés ; [audit d’un analyseur Wii U](AUDIT-OUTILS.md) rédigé. Restent notamment les conventions flottantes, les imports système et l’inventaire des instructions manquantes sur du code réel. |
 | 4. Recompiler un premier bloc réel | ✅ | Deux fonctions du RPX Europe v16, reliées par un appel interne confirmé, exécutées sur 4 102 cas Linux x86-64. Premier banc PE x64 réel compilé, non lancé sous Windows. |
-| 5. Démarrer sans fenêtre | 🟡 | Le chemin sans débogueur entre dans l’initialisation, relit les données réelles et atteint le premier constructeur. Le cas déjà initialisé revient normalement. La boucle réelle appelle les deux premiers constructeurs sur le banc natif cloud, puis initialise les deux premiers objets du troisième avant de s’arrêter à un nouvel appel. Le quatrième est vérifié séparément. |
+| 5. Démarrer sans fenêtre | 🟡 | Le chemin sans débogueur entre dans l’initialisation, relit les données réelles et atteint le premier constructeur. Le cas déjà initialisé revient normalement. La boucle réelle appelle les deux premiers constructeurs sur le banc natif cloud, puis initialise les deux premiers objets du troisième avant de s’arrêter au chemin menant au verrou système. Le quatrième est vérifié séparément. |
 | 6. Afficher le menu | ⬜ | Adaptation GX2, compilation des shaders, gestion des textures et commandes graphiques. Premier menu interactif affiché. |
 | 7. Jouer un combat local | ⬜ | Combat jouable et stable, commandes et audio, puis sauvegarde et rechargement. Finitions et régressions. |
 | 8. Livrer un EXE natif Windows x64 | ⬜ | Exécution réellement vérifiée sous Windows, procédure reproductible à partir d’un dump local, puis Setup.exe, sans inclusion du jeu ni émulateur requis. |
 
-**En cours sur le cloud :** suivre la première dépendance inédite du troisième constructeur et lier le quatrième uniquement après le retour du troisième. Élargir la couverture du traducteur sur les instructions effectivement rencontrées. Le fichier d’origine et les résultats contenant du code du jeu ne sont pas dans le dépôt.
+**En cours sur le cloud :** vérifier le contrat du premier verrou `coreinit` atteint et ses chemins de libération ; lier le quatrième uniquement après le retour du troisième. Élargir la couverture du traducteur sur les instructions effectivement rencontrées. Le fichier d’origine et les résultats contenant du code du jeu ne sont pas dans le dépôt.
 
 ## Risques à traiter avant de promettre un démarrage complet
 

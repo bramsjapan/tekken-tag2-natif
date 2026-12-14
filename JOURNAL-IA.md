@@ -1,5 +1,27 @@
 # Journal de sessions — Tekken Tag Tournament 2 natif
 
+## 2026-12-14 — Le nouveau chemin mène à un verrou système
+
+**Ce qui a été fait :**
+- Exécuté le premier nouveau trampoline depuis la boucle réelle, puis testé les prologues des deux fonctions apparentées dans des sondes distinctes. Elles partagent les mêmes routines de sauvegarde et appellent le même relais système.
+- Identifié l’import `coreinit::__ghsLock` directement via la relocation du RPX. Le relais compagnon référence `coreinit::__ghsUnlock` dans le fichier, sans que la boucle l’ait encore atteint.
+
+**Décisions techniques prises et pourquoi :**
+- Ne pas simuler un succès du verrou : on s’arrête devant l’import. La valeur de r3 observée à l’entrée ne suffit pas à définir la signature du verrou.
+- Utiliser [l’implémentation publique de decaf comme piste de relecture](https://github.com/decaf-emu/decaf-emu/blob/master/src/libdecaf/src/cafe/libraries/coreinit/coreinit_ghs.cpp), sans copier ni exécuter son runtime. Elle modélise un verrou unique sans paramètre.
+
+**Tests ajoutés/modifiés et ce qu’ils couvrent précisément :**
+- Banc privé Linux x86‑64 : cible du premier trampoline, cadres de pile, registres sauvés, adresse de retour, transfert vers le relais du verrou. Le second prologue est testé indépendamment avec son pointeur propre. La connexion entre les points de contrôle de ces sondes est explicite, pas un démarrage complet.
+
+**Limites connues / pas encore gérées :**
+- Le verrou n’est pas implémenté. Le troisième constructeur n’a pas rendu la main, et le second trampoline n’a pas encore été appelé par la vraie boucle.
+
+**Prochaine étape prévue :**
+- Recouper le contrat de `__ghsLock` et `__ghsUnlock` et relever les voies de libération sur le chemin d’initialisation, avant d’en écrire un modèle borné et testé.
+
+**Question ouverte pour une relecture externe (s’il y en a une) :**
+- decaf modélise `__ghsLock` comme un verrou global sans paramètre. Le RPX place 2 dans r3 juste avant son relais : quelle source indépendante peut confirmer si cette valeur est ignorée ou fait partie du contrat, et quel test distinguerait les deux ?
+
 ## 2026-12-14 — Le troisième constructeur atteint une nouvelle dépendance
 
 **Ce qui a été fait :**
