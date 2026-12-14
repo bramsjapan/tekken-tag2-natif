@@ -283,3 +283,7 @@ Génération 8,22–8,41 s, compilation 2,18–2,27 s, exécution < 4 ms sur deu
 ### A-07 : profil comparatif validé sur le banc du jalon 37
 
 À deux recettes et même environnement, génération réduite de 9,26–10,39 s à 2,48–2,63 s (environ 74 % de temps en moins), quatre scans remplacés par un. Les deux sorties C et le résultat du banc restent identiques. Les validations de chaque recette sont indépendantes : un lot avec un mauvais import est refusé avant compilation. Aucun nouvel appel du jeu validé par cette optimisation.
+
+### Jalon 38 : second passage sans réinitialisation
+
+Sur le banc privé, le même objet construit à froid est réutilisé : le garde est déjà posé, l’objet et la liste d’inscription ne changent pas, et le sous-programme revient avec une seconde petite allocation distincte dans le modèle. Trois nouvelles recettes sont lancées ensemble via A‑06/A‑07. Le démarrage global et le retour du troisième constructeur restent à vérifier.

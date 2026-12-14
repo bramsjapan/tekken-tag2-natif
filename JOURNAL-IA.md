@@ -1,5 +1,24 @@
 # Journal de sessions — Tekken Tag Tournament 2 natif
 
+## 2026-12-14 — Jalon 38 : le deuxième passage réutilise l’objet déjà initialisé
+
+**Ce qui a été fait :**
+- Repris le banc du jalon 37 au point de retour observé. La routine suivante entre une deuxième fois dans le même initialiseur avec le même état : le garde est déjà levé, le code ne recrée pas l’objet, ne le réinscrit pas et obtient une seconde petite allocation distincte. La routine rend la main et le banc s’arrête devant l’appel suivant.
+
+**Décisions techniques prises et pourquoi :**
+- Générer les trois nouveaux blocs avec le lanceur A‑06 et le scan mutualisé A‑07. Réutiliser les contrôles de cibles et le premier montage de référence sans réinitialiser la mémoire du banc entre les deux parcours.
+- Le retour allocateur provient toujours du tas sériel du banc, pas d’un service Nintendo exécuté. Tester indépendamment que les deux pointeurs sont distincts et que le premier est toujours enregistré.
+
+**Tests ajoutés/modifiés et ce qu'ils couvrent précisément :**
+- Banc Linux privé : garde toujours posé, même pointeur d’objet, ses octets intacts, tête de la liste non modifiée, aucun verrou pris en plus sur l’objet déjà construit, deux petites allocations distinctes, compteur en hausse et retour vers l’appel suivant. La libération volontairement omise sur le cas à froid reste détectée.
+- Aucun changement des tests ou du traducteur publics pour cette étape.
+
+**Limites connues / pas encore gérées :**
+- Banc isolé avec cadres raccordés et service hôte modélisé. Le prochain appel et la suite du troisième constructeur n’ont pas encore été exécutés.
+
+**Prochaine étape prévue :**
+- Vérifier le prochain appel puis la mise à jour du compteur dans l’initialiseur appelant. A‑08 peut fournir de meilleurs diagnostics en parallèle et ne s’occupe pas du parcours réel.
+
 ## 2026-12-14 — A-07 : un scan par lot ; C et verdicts conservés
 
 **Ce qui a été fait :**

@@ -129,3 +129,17 @@ Ne pas publier d’artefacts provenant du jeu. Avant de coder, réutiliser les o
 | Contrats à préserver | Validation structurelle complète, mêmes noms et cibles, contrôles d’alignement et d’intersection par plage même en cas de recouvrement, rejet des relocalisations non justifiées. Pas de compilation si un bloc du lot est invalide. Conserver le mode unitaire fonctionnel comme référence. |
 | Validation | Comparer chaque C généré et chaque cas de refus au traitement unitaire sur une fixture indépendante : deux plages disjointes, deux plages qui se chevauchent, relocation qui traverse une borne. Consigner le nombre de scans avant/après, la commande et les limites dans une seule PR. |
 | Dépendances et non-doublon | Aucun RPX ou banc privé requis côté Astra. Dot trace le démarrage et mesurera le gain réel sur le même banc avec les mêmes assertions avant fusion. |
+
+## Mission Astra A-08 · Localiser les arrêts des blocs traduits
+
+**État :** mission confiée via Bryanfury. **Base :** `9cf09b7c3b941ee1adca797e03dd518b8b1e26a0`. **Branche :** `astra`.
+
+| Point | Périmètre |
+| --- | --- |
+| Objectif exact | Ajouter au mode checkpoint un diagnostic optionnel : PC invité au moment du contrôle, catégorie stable d’arrêt et statut. Permettre au banc de recevoir l’information sans modifier `State` ni déclencher la suite automatiquement. |
+| Fichiers autorisés | `ppc_link.py` et nouveau `tests/check_probe_diagnostics.py` seulement ; ne pas modifier `State`, A‑04/A‑06/A‑07, les bancs privés ni `main`. |
+| Déjà vérifié / différence avec A‑07 | A‑07 a réduit le temps machine de génération. Le travail de repérage d’un code retour muet demeure lorsque le banc s’arrête ; il faut un diagnostic exploitable avant d’envisager une automatisation de la prochaine cible. |
+| Contrats et critères | Désactivé par défaut avec C identique ; à l’activation l’état invité, le statut et les permissions/cibles admises ne changent pas. Couvrir arrêt explicite, chemin non couvert et statut d’échec d’un hook (distinguer le site rapporté de l’origine interne). Tests synthétiques du PC, de la catégorie, de l’équivalence d’état, et de l’absence de diagnostic sur un chemin nominal sans arrêt signalé. |
+| Dépendances et non-doublon | Aucun RPX ou banc du jeu nécessaire ; Dot poursuit le démarrage via les recettes existantes. Ne pas modifier de translittération pour faire progresser le jeu et ne pas automatiser la relance. |
+
+**Jalon 38 · Côté Dot :** le deuxième passage réutilise l’objet initialisé et revient sans reconstruire ni modifier sa liste. Les prochains appels et le compteur restent côté Dot.

@@ -40,3 +40,5 @@ Mise à jour à chaque résultat vérifié ; journal et commandes de reproductio
 **Jalon 36 :** la routine du parcours froid et ses auxiliaires reviennent sur le banc. Le cadre externe atteint son retour vers le contexte du troisième constructeur. L’allocation hôte reste un modèle de test ; le prochain raccord doit reprendre l’initialisation après ce retour.
 
 **Jalon 37 :** le résultat de la petite allocation remonte jusqu’au receveur externe et le banc atteint son retour. Il reste des appels et écritures du troisième constructeur avant de rejoindre la boucle.
+
+**Jalon 38 :** le deuxième passage réutilise l’objet du premier et revient sur le banc. Le prochain appel reste à vérifier ; le troisième constructeur n’est pas encore revenu à la boucle.
