@@ -1,5 +1,23 @@
 # Journal de sessions — Tekken Tag Tournament 2 natif
 
+## 2026-12-14 — Jalon 37 : le résultat est enregistré dans le receveur externe
+
+**Ce qui a été fait :**
+- Étendu le même banc jusqu’au receveur du contexte précédent. Son adresse vient du vrai préfixe et de la valeur déjà observée au banc amont. Le code de publication enregistre le pointeur de la petite allocation dans ce receveur, exécute son auxiliaire, puis suit le vrai saut vers l’épilogue. Au retour, le cadre restauré et le receveur rendu sont vérifiés.
+
+**Décisions techniques prises et pourquoi :**
+- Rattacher le receveur à la valeur d’entrée du préfixe déjà vérifiée au lieu de choisir une adresse arbitraire. Les adresses de retour et le saut final viennent des instructions originales. L’ultime instruction de retour reste un point de contrôle en amont du code suivant.
+
+**Tests ajoutés/modifiés et ce qu'ils couvrent précisément :**
+- Banc privé Linux x86-64 : le receveur reçoit le même pointeur que l’allocateur du banc a rendu, pile et registres non volatils reviennent aux valeurs du cadre d’entrée, et le retour vise l’appelant d’amont. Le scénario où la deuxième libération est omise échoue toujours avant la publication.
+- Aucun changement des tests ou du traducteur publics depuis le jalon 36.
+
+**Limites connues / pas encore gérées :**
+- Préfixes et cadre testés par raccords isolés ; la petite allocation reste alimentée par le modèle du tas. Le troisième constructeur n’a pas rendu la main à la boucle de démarrage.
+
+**Prochaine étape prévue :**
+- Reprendre dans l’appelant rétabli, vérifier le prochain appel puis les écritures de structure du constructeur. A‑06 reste indépendante.
+
 ## 2026-12-14 — Jalon 36 : les appels du mode froid reviennent au cadre externe
 
 **Ce qui a été fait :**

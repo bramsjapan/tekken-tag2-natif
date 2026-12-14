@@ -114,3 +114,5 @@ Ne pas publier d’artefacts provenant du jeu. Avant de coder, réutiliser les o
 | Non-doublon / données privées | Aucun fichier du jeu nécessaire ; Dot poursuit le chemin principal et vérifiera l’intégration sur un banc privé après revue. |
 
 **Jalon 36 · Côté Dot :** la petite allocation du mode froid et les retours du cadre externe sont vérifiés ; le retour du troisième constructeur à la boucle reste à faire.
+
+**Jalon 37 · Côté Dot :** publication dans le receveur externe et restauration du cadre vérifiées. Suite chez l’appelant d’amont ; Astra n’a pas à retracer ce parcours et garde A‑06.

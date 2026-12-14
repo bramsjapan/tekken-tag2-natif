@@ -267,3 +267,7 @@ Le prologue réel fixe la base du receveur, dont la case est remplie par la rout
 ### Jalon 36 : chemin froid du sous-programme exécuté jusqu’au cadre externe
 
 Le banc privé lit un marqueur froid de l’objet, passe le wrapper d’allocation (quatre octets, alignement huit mesuré dans le wrapper) et réutilise le modèle sériel du tas. Les appels suivants et la restauration du cadre externe sont vérifiés, juste avant le retour. Le troisième constructeur reste en cours et la preuve reste isolée.
+
+### Jalon 37 : publication externe vérifiée
+
+Le banc enregistre la petite allocation dans le vrai receveur d’amont, suit l’appel de finalisation et le saut vers l’épilogue, puis vérifie la pile, LR et les registres au retour vers son appelant. Le point d’arrêt reste sur le vrai chemin du troisième constructeur, qui n’est pas terminé. Les hypothèses du tas et des raccords du banc isolé sont inchangées.

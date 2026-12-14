@@ -38,3 +38,5 @@ Mise à jour à chaque résultat vérifié ; journal et commandes de reproductio
 **Jalon 35 :** le pointeur enregistré est retrouvé puis relu par le vrai appel ; la branche non nulle en mode froid conduit au sous-programme suivant. Les étapes restent vérifiées sur un banc isolé, pas depuis l’entrée du jeu.
 
 **Jalon 36 :** la routine du parcours froid et ses auxiliaires reviennent sur le banc. Le cadre externe atteint son retour vers le contexte du troisième constructeur. L’allocation hôte reste un modèle de test ; le prochain raccord doit reprendre l’initialisation après ce retour.
+
+**Jalon 37 :** le résultat de la petite allocation remonte jusqu’au receveur externe et le banc atteint son retour. Il reste des appels et écritures du troisième constructeur avant de rejoindre la boucle.
