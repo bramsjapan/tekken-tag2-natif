@@ -4,7 +4,7 @@ Mise à jour : 14 décembre 2026. **Dot pilote le développement sur `main`. Ast
 
 ## Situation actuelle — Jalon 41
 
-Dot poursuit le chemin de démarrage sur `main` : la chaîne courte est initialisée et la longueur de sa source est mesurée sous verrou. L’affectation et la publication restent à faire. B‑05 est intégrée ; Atlas reprend temporairement le soutien d’outillage sur `atlas`, sans nouvelle mission ouverte. Astra reste en réserve sur `astra`. Dot garde les bancs privés, la revue finale et les fusions.
+Dot poursuit le chemin de démarrage sur `main` : la chaîne courte est initialisée et la longueur de sa source est mesurée sous verrou. L’affectation et la publication restent à faire. B‑05 est intégrée ; Atlas reprend temporairement le soutien d’outillage sur `atlas`, avec B‑06 sur l’anticipation des obstacles statiques. Astra reste en réserve sur `astra`. Dot garde les bancs privés, la revue finale et les fusions.
 
 ## Historique — Démarrage sans fenêtre (jalon 30)
 
@@ -204,3 +204,11 @@ Ne pas publier d’artefacts provenant du jeu. Avant de coder, réutiliser les o
 
 - Le désassemblage de la prochaine routine de longueur montre un `lbzu`. Un fragment synthétique reproduit « unsupported opcode ». Ajouter cette seule instruction dans `ppc_link.py`, avec `tests/check_lbzu.py` ; réutiliser lecture d’octet et règles de mise à jour existantes.
 - Tester extension zéro, déplacement négatif, accès non aligné, lecture refusée sans changement de base/destination, refus de RA=0 et RA=RT, boucle bornée avec et sans zéro. Livrer les tests ciblés et la suite réellement exécutés. Aucun vrai RPX ni changement de `main`. Dot garde le chemin invité et la fusion.
+
+## Mission Atlas B-06 · Aperçu statique des obstacles
+
+**État :** périmètre transmis à Bryanfury. **Base :** `21116ab9de3739004e2009bc572ccd597163bffe`. **Branche :** `atlas`.
+
+- Ajouter `tools/preview_checkpoint_blocks.py` et `tests/check_preview_checkpoint_blocks.py`. Entrée RPX local et 1 à 8 plages .text décidées par Dot, alignées et non superposées, 16 Kio cumulés maximum. Sortie JSON par adresse.
+- Réutiliser le scan A‑07, le parseur, les classifications A‑03/A‑09 et le traducteur. Distinguer rejet de traduction établi, transfert à examiner et cas indéterminé. Ne rien inférer sur le chemin exécuté. Pas de nouveau décodeur, de recette, de compilation, de relance ou de modification de permissions.
+- Vérifier sur fixtures plusieurs obstacles malgré le premier, import nommé, saut indirect non résolu, saut hors fenêtre qui n’est pas un rejet d’opcode, limites des plages et scan unique. Dot comparera au relevé privé du jalon 41 avant intégration. Aucune copie du RPX requise.
