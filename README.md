@@ -5,6 +5,7 @@ Projet expérimental de portage PC à partir de la version Wii U. Le jeu n’est
 - [Avancement et étude de faisabilité](PROGRESS.md)
 - `sh verify.sh` teste la traduction d’une fonction PowerPC synthétique sur Linux x86-64.
 - `sh verify.sh --windows` construit et inspecte aussi le PE de test avec GCC et GNU ld (`i386pep`), sans l’exécuter.
+- `sh verify-leaf.sh` exécute le test natif d’une petite routine entière sur Linux x86-64.
 - `node inspect-wua.cjs chemin/jeu.wua` examine un dump local en lecture seule (Node 24).
 
 Aucun dump, RPX, contenu du jeu ni exécutable généré n’est versionné.

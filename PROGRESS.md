@@ -43,3 +43,12 @@ Avant exécution d’un outil tiers : choisir un commit et vérifier sa licence 
 ### Reproduire sans le jeu
 
 Sur Linux : `sh verify.sh`. Pour compiler et inspecter aussi le PE de test avec GCC et GNU ld prenant en charge `i386pep` : `sh verify.sh --windows`. La sonde séparée : `node inspect-wua.cjs "chemin/jeu.wua"` (Node 24 dans la vérification). La sonde est limitée au format et à la structure de ce dump, ne s’exécute pas sur le jeu et n’écrit aucun fichier.
+
+## 14 décembre 2026 · Jalon 1 — Cartographie et première routine
+
+- Sur le RPX Europe v16 dont l’empreinte est ci-dessus, la sonde a vérifié la structure et les indices de symboles des 1 803 220 entrées RELA. Les adresses de destination sont toutes dans les plages virtuelles décompressées des sections cibles.
+- Répartition : `.text` 1 595 484 (1 095 913 types 4/ADDR16_LO ; 450 584 types 6/ADDR16_HA ; 48 987 types 10/REL24), `.rodata` 192 244 et `.data` 15 492 (type 1/ADDR32). [Noms des types PowerPC dans LLVM](https://github.com/llvm/llvm-project/blob/main/llvm/include/llvm/BinaryFormat/ELFRelocs/PowerPC.def). Ces relocations sont recensées, pas encore appliquées.
+- Le filtrage a retenu 11 799 adresses candidates (petits symboles fonction sans relocation dans leur corps, avec seulement les instructions entières sélectionnées). Ce nombre ne dit pas combien de fonctions complètes sont déjà traduisibles ni couvertes par les tests.
+- Première routine réelle repérée à l’adresse virtuelle `0x089F4D8C` : deux instructions, sans appel externe ni relocation. La sonde a vérifié la séquence sur le PC en lecture seule. Sur le cloud, les deux instructions standard ont été réencodées à partir des opérandes relevés, passées au mini-traducteur, compilées en x86-64 et exécutées sur 4 104 entrées, dont les cas de débordement à 32 bits ; le résultat suit la règle `(entrée + 4) modulo 2³²` et les autres registres modélisés restent inchangés. Cette vérification compare à la sémantique attendue, pas à une exécution du jeu original.
+- `sh verify-leaf.sh` reproduit le test x86-64 Linux avec un petit exemple standard ; le WUA, le RPX et les binaires générés ne sont pas dans le dépôt. Aucun démarrage du jeu ni exécution Windows de cette routine à ce stade.
+- **Suite :** appliquer d’abord les relocations de données et de branchements à des cas tests, puis traduire une fonction avec plusieurs chemins et un appel. L’objectif reste un `.exe` Windows natif ; l’exécution Linux est une preuve intermédiaire uniquement.
