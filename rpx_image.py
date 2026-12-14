@@ -13,7 +13,7 @@ import zlib
 
 from ppc_link import Reloc, apply_relocations, ADDR16_LO, ADDR16_HA, U32
 
-IMPORTS = 0x80000002
+IMPORTS, FILEINFO = 0x80000002, 0x80000004
 PROGBITS, SYMTAB, STRTAB, RELA, NOBITS = 1, 2, 3, 4, 8
 ALLOC, ZLIB = 2, 0x08000000
 ABS = 0xfff1
@@ -48,7 +48,7 @@ class RPX:
         self.raw = raw
         self.cache = {}
         self.total = 0
-        if not 52 <= len(raw) <= MAX_RPX or raw[:7] != b"\x7fELF\x01\x02\x01":
+        if not 52 <= len(raw) <= MAX_RPX or raw[:9] != b"\x7fELF\x01\x02\x01\xca\xfe":
             raise ValueError("not a supported big-endian ELF32")
         kind, machine, version = struct.unpack_from(">HHI", raw, 16)
         shoff = struct.unpack_from(">I", raw, 32)[0]
@@ -63,6 +63,20 @@ class RPX:
             raise ValueError("section names do not point to a string table")
         strings = self.section_data(string_section)
         self.names = [self.cstring(strings,s.name_index) for s in self.sections]
+        entry, = struct.unpack_from(">I", raw, 24)
+        if entry & 3 or not any(
+            s.kind == PROGBITS and (s.flags & (ALLOC|4)) == (ALLOC|4) and
+            s.address <= entry and entry - s.address + 4 <= self.expanded_size(i)
+            for i,s in enumerate(self.sections)
+        ):
+            raise ValueError("entry is not in executable code")
+        info_ids = [i for i,s in enumerate(self.sections) if s.kind == FILEINFO]
+        if len(info_ids) != 1:
+            raise ValueError("missing or duplicate Cafe file info")
+        info = self.section_data(info_ids[0])
+        if len(info) < 64 or info[:4] != b"\xca\xfe\x04\x02":
+            raise ValueError("invalid Cafe file info")
+
 
     @staticmethod
     def cstring(data, offset):

@@ -11,10 +11,10 @@ import zlib
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
 from ppc_link import emit_calls
-from rpx_image import RPX, ALLOC, ZLIB, IMPORTS
+from rpx_image import RPX, ALLOC, ZLIB, IMPORTS, FILEINFO
 
 def build(*, extra_reloc=None, malformed_compressed=False, symbol_overflow=False, chain=False):
-    sections=b"\0.shstrtab\0.text\0.data\0.fimport_fixture\0.strtab\0.symtab\0.rela.text\0.rela.data\0.bss\0"
+    sections=b"\0.shstrtab\0.text\0.data\0.fimport_fixture\0.strtab\0.symtab\0.rela.text\0.rela.data\0.bss\0.fileinfo\0"
     image=bytearray(52)
     sh=[bytes(40)]
     def sec(name,k,flags,addr,data,link=0,info=0,stride=0,align=4,virtual_size=None):
@@ -30,7 +30,7 @@ def build(*, extra_reloc=None, malformed_compressed=False, symbol_overflow=False
         tx+=struct.pack(">10I",0x7d6802a6,0x48000001,0x38630003,0x7d6803a6,0x4e800020,
                         0,0,0,0x38630007,0x4e800020)
     comp=struct.pack(">I",len(tx)+int(malformed_compressed))+zlib.compress(tx)
-    sec(".text",1,ALLOC|ZLIB,0x1000,comp)
+    sec(".text",1,ALLOC|4|ZLIB,0x1000,comp)
     sec(".data",1,ALLOC,0x2000,bytes(12))
     sec(".fimport_fixture",IMPORTS,ALLOC,0x3000,bytes(16))
     sec(".strtab",3,0,0,b"\0")
@@ -48,10 +48,12 @@ def build(*, extra_reloc=None, malformed_compressed=False, symbol_overflow=False
     sec(".rela.text",4,0,0,tr,6,2,12)
     sec(".rela.data",4,0,0,rel(0x2000,99 if symbol_overflow else 1,1)+rel(0x2004,5,1),6,3,12)
     sec(".bss",8,ALLOC,0x4000,b"",virtual_size=16)
+    sec(".fileinfo",FILEINFO,0,0,struct.pack(">I",0xcafe0402)+bytes(60))
     offset=len(image)
     image.extend(b"".join(sh))
-    image[:7]=b"\x7fELF\x01\x02\x01"
+    image[:9]=b"\x7fELF\x01\x02\x01\xca\xfe"
     struct.pack_into(">HHI",image,16,0xfe01,20,1)
+    struct.pack_into(">I",image,24,0x1020 if chain else 0x1000)
     struct.pack_into(">I",image,32,offset)
     struct.pack_into(">HHHHHH",image,40,52,0,0,40,len(sh),1)
     return bytes(image)
@@ -100,6 +102,18 @@ class RPXTests(unittest.TestCase):
             subprocess.run([os.environ.get("CC","cc"),"-std=c11","-I",str(ROOT),"-O2","-Wall","-Wextra","-Werror",
                             str(guest),str(harness),"-o",str(exe)],check=True)
             subprocess.run([str(exe)],check=True)
+
+    def test_header_and_fileinfo_required(self):
+        for offset in (7,8,24):
+            malformed=bytearray(build())
+            malformed[offset]^=0xff
+            with self.subTest(offset=offset),self.assertRaises(ValueError):
+                RPX(bytes(malformed))
+        malformed=bytearray(build())
+        i=malformed.index(bytes.fromhex("cafe0402"))
+        malformed[i]^=0xff
+        with self.assertRaises(ValueError):
+            RPX(bytes(malformed))
 
     def test_cli(self):
         with tempfile.TemporaryDirectory() as d:
