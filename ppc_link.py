@@ -141,7 +141,12 @@ def emit_sparse_functions(funcs: dict[int,bytes], entry: int, permit_dynamic=Tru
             raise ValueError("invalid or overlapping function range")
         prev_end = start+nbytes
         insns = [w for w, in struct.iter_unpack(">I",data)]
-        if not permit_dynamic and any(w in (BCTR,BCTRL) for w in insns):
+        # A stop consumes this exact bctrl before it can touch LR or use CTR.
+        # Skips, hook bindings and stops at other PCs grant no exemption.
+        if not permit_dynamic and any(
+            w == BCTR or (w == BCTRL and not (checkpoint and start + 4*i in stops))
+            for i, w in enumerate(insns)
+        ):
             raise ValueError(f"unresolved indirect closure in function {start:08x}")
         if checkpoint:
             returns=(insns[-1]==BLR)
