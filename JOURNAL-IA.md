@@ -1,5 +1,23 @@
 # Journal de sessions — Tekken Tag Tournament 2 natif
 
+## 2026-12-14 — A-07 : un scan par lot ; C et verdicts conservés
+
+**Ce qui a été fait :**
+- Relu et intégré la [PR d’Astra](https://github.com/bramsjapan/tekken-tag2-natif/pull/6). Même banc privé du jalon 37, mêmes deux recettes, deux exécutions par version dans le même environnement : génération 9,26 et 10,39 s avant, 2,48 et 2,63 s après. Compilation 2,27–2,63 s sur les quatre essais ; exécution autour de 4 ms. Les quatre passages dans `RPX.report()` deviennent un passage.
+
+**Décisions techniques prises et pourquoi :**
+- Partager les métadonnées des relocalisations en mémoire, non leurs verdicts. Chaque recette revalide ses bornes et ses propres chevauchements, applique les relocalisations à une tranche neuve, puis vérifie la justification des imports, les cibles et les slots. Le chemin mono-recette reste disponible. Pas d’index sur disque.
+
+**Tests ajoutés/modifiés et ce qu'ils couvrent précisément :**
+- Dix tests synthétiques et suite complète de 105 tests réussis : plages disjointes ou superposées, mêmes refus si une relocalisation croise une limite ou si une recette tente d’emprunter la permission d’une autre.
+- Sur le banc privé, les deux fichiers C sont identiques octet pour octet et le journal natif est identique. Un lot avec une bonne recette et un mauvais nom d’import réel est rejeté avant le compilateur.
+
+**Limites connues / pas encore gérées :**
+- Mesure sur deux recettes d’un seul banc, pas sur tout le jeu. Ce résultat accélère la génération, pas le portage entier. Le dernier jalon de démarrage reste le jalon 37.
+
+**Prochaine étape prévue :**
+- Reprendre dans l’appelant du jalon 37. Utiliser le lot partagé pour les recettes suivantes et garder les mêmes assertions du banc.
+
 ## 2026-12-14 — Mesure des trois étapes du lanceur multi-blocs
 
 **Ce qui a été fait :**

@@ -38,6 +38,8 @@ Cette liste distingue les cas exécutés, les refus intentionnels et les zones n
 
 | `check_run_native_probe.py` | Plan multi-blocs synthétique : contrôles des doublons, refus avant compilation ou exécution, test natif réussi et code de retour non nul mesuré sur Linux. | Le harnais doit être de confiance. La comparaison fonctionnelle sur un vrai banc reste privée et séparée. |
 
+| `check_checkpoint_batch.py` | Égalité du lot et du chemin unitaire ; indépendance des plages et slots ; refus des relocalisations chevauchantes ou traversant les bornes, des cibles et imports incorrects, et des anomalies hors plage ; un seul parcours partagé vérifié. | Le gain et la comparaison sur le vrai RPX restent vérifiés séparément dans un banc privé. |
+
 ## Quelle chaîne utilise quel test ?
 
 - `translate.py` est le prototype autonome pour petits blocs linéaires. `verify-leaf.sh` exécute une addition signée immédiate avec débordement sur 32 bits et vérifie les autres registres. Cela **ne valide pas** les fonctions du RPX ni les deux autres instructions reconnues par ce script.

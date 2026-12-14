@@ -279,3 +279,7 @@ Le banc enregistre la petite allocation dans le vrai receveur d’amont, suit l�
 ### Profil du lanceur multi-blocs (jalon 37)
 
 Génération 8,22–8,41 s, compilation 2,18–2,27 s, exécution < 4 ms sur deux essais du même banc. Les quatre passages dans `RPX.report()` représentent environ 6,4 s, inclus dans la génération. A‑07 cible les scans redondants en mémoire, sans index persistant ; ce profil ne mesure pas l’avancement du portage.
+
+### A-07 : profil comparatif validé sur le banc du jalon 37
+
+À deux recettes et même environnement, génération réduite de 9,26–10,39 s à 2,48–2,63 s (environ 74 % de temps en moins), quatre scans remplacés par un. Les deux sorties C et le résultat du banc restent identiques. Les validations de chaque recette sont indépendantes : un lot avec un mauvais import est refusé avant compilation. Aucun nouvel appel du jeu validé par cette optimisation.

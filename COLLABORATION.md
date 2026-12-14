@@ -119,7 +119,7 @@ Ne pas publier d’artefacts provenant du jeu. Avant de coder, réutiliser les o
 
 ## Mission Astra A-07 · Mutualiser l’analyse des relocalisations par lot
 
-**État :** mission confiée via Bryanfury. **Base :** `0912fa07df4c9f71cb09b8e383361a41cf7da62b`. **Branche :** `astra`.
+**État :** [PR #6](https://github.com/bramsjapan/tekken-tag2-natif/pull/6) intégrée après relecture de `e5a1c9e`, suite complète et comparaison réelle. Génération moyenne 9,83 s → 2,55 s sur deux recettes ; C et verdict identiques, mauvais import rejeté avant compilation. Pas de nouvelle mission Astra en cours. **Base :** `0912fa07df4c9f71cb09b8e383361a41cf7da62b`. **Branche :** `astra`.
 
 | Point | Périmètre |
 | --- | --- |
