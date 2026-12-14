@@ -1,5 +1,24 @@
 # Journal de sessions — Tekken Tag Tournament 2 natif
 
+## 2026-12-14 — Jalons 43–44 : retour de l’affectation et entrée dans l’enregistrement de nettoyage
+
+**Ce qui a été fait :**
+- Relu et fusionné B‑07 (PR #15, tête `d51ff8b`). Le banc privé franchit l’écriture du zéro final, restaure les deux cadres, poursuit chez l’appelant et atteint la seconde acquisition du verrou global dans le chemin d’enregistrement de nettoyage.
+
+**Décisions techniques prises et pourquoi :**
+- Les raccords d’épilogue sont bornés et leurs destinations vérifiées ; les registres et retours attendus sont contrôlés, sans retour fictif dans un chemin inconnu. Le modèle garde le même propriétaire et la même instance de verrou. Le pointeur de donnée importé n’est ni deviné ni remplacé par un succès.
+
+**Tests ajoutés/modifiés et ce qu'ils couvrent précisément :**
+- B‑07 : quatre tests synthétiques sur l’octet faible, l’addition et les aliases, les permissions et l’absence de changement des registres ; suite Linux 151/151. Vérification du format PE seulement.
+- RPX privé : octets voisins et métadonnées de chaîne intacts, retours observés, omission du terminateur et omission de la copie détectées séparément. Ensuite : garde froid devenu 1, même propriétaire et profondeur 2, omission de la seconde acquisition détectée. Inventaire de la paire HA/LO pour `__atexit_cleanup` et refus reproduit sans résolution de donnée.
+
+**Limites connues / pas encore gérées :**
+- Le banc est un parcours borné et raccordé sous Linux sur état reconstitué. La donnée importée, la table de nettoyage et la sortie du verrou ne sont pas encore validées. Aucun démarrage complet ni résultat sous Windows.
+
+**Prochaine étape prévue :**
+- Vérifier le contrat du slot importé `coreinit::__atexit_cleanup`, puis tester un raccord d’adresse borné et synthétique avant de reprendre l’enregistrement côté RPX. Ne pas étendre B‑06.
+
+
 ## 2026-12-14 — Jalon 42 : premier caractère copié sous verrou
 
 **Ce qui a été fait :**

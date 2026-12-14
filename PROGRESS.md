@@ -315,3 +315,10 @@ B‑05 ajoute `lbzu`. Sur le vrai RPX, la routine de longueur fonctionne isolém
 ### Jalon 42 : copie dans la chaîne courte, avant terminateur
 
 Le banc passe le contrôle de non-aliasage, le pont de copie d’un octet et l’écriture de la longueur. L’omission volontaire du pont est détectée. L’arrêt est placé avant l’écriture indexée de l’octet nul par `stbx`, encore refusée par le traducteur. Verrou GHS toujours détenu ; compteur non publié.
+
+## 14 décembre 2026 · Jalons 43–44 — retour de l’affectation puis verrou récursif
+
+- **B‑07, [PR #15](https://github.com/bramsjapan/tekken-tag2-natif/pull/15), tête `d51ff8b`.** Écriture du seul octet faible via le contrôle mémoire existant, adresse calculée sur 32 bits, aucun changement de registres. Les quatre nouveaux tests et la suite de 151 tests passent sous Linux. Les scripts de vérification Linux et de format PE x64 passent ; le PE n’a pas été exécuté sous Windows.
+- **Jalon 43, banc RPX privé Linux.** Le vrai `stbx` écrit le zéro après le caractère copié. La longueur, la capacité et les octets voisins sont vérifiés. Les deux épilogues traduits restaurent les piles, registres sauvegardés et adresses de retour attendues ; l’appelant consomme l’objet retourné. Le chemin refuse indépendamment l’omission de la copie ou du terminateur. Le verrou GHS modélisé reste détenu, le global encore nul.
+- **Jalon 44, même état reconstitué.** La routine suivante lit le garde froid issu du RPX, le passe à 1 et transmet l’adresse vérifiée de la routine de nettoyage. L’appel identifié à `coreinit::__ghsLock` fait passer le modèle sériel du même acteur de profondeur 1 à 2. Le témoin sans deuxième acquisition échoue. Arrêt avant la première instruction affectée par la relocalisation de donnée importée `coreinit::__atexit_cleanup` : la paire HA/LO est identifiée, la génération ordinaire la refuse tant que le symbole n’est pas résolu.
+- **Non démontré :** aucun pointeur de nettoyage écrit, aucune table de callbacks exécutée, ni publication du singleton ni libération testées à cette étape. Pas de parité Nintendo pour le verrou, pas de démarrage continu de bout en bout, pas de menu ni d’exécution Windows.

@@ -2,9 +2,13 @@
 
 Mise à jour : 14 décembre 2026. **Dot pilote le développement sur `main`. Astra intervient exclusivement sur `astra`.**
 
-## Situation actuelle — Jalon 42
+## Situation actuelle — Jalon 44
 
-Dot poursuit le chemin de démarrage sur `main` : la copie vers l’objet court et l’écriture de longueur sont vérifiées avant le terminateur. Atlas prend B‑07 sur `atlas` pour traduire `stbx`. Pas d’optimisation supplémentaire de B‑06. Astra reste en réserve sur `astra`. Dot garde le banc privé et la revue finale.
+B‑07 d’Atlas est intégré (PR #15, tête `d51ff8b`). Sur le banc privé de Dot, le premier texte est terminé et les deux cadres sont restaurés. La routine suivante pose son garde et atteint la seconde acquisition du verrou GHS (profondeur 2 dans le modèle) avant la donnée importée `coreinit::__atexit_cleanup`. Dot garde le chemin privé et la revue finale ; les branches `atlas` et `astra` restent réservées. Pas d’optimisation supplémentaire de B‑06.
+
+## Atlas · B‑08 — Vérifier le contrat de la donnée importée
+
+Base : `c7338ba03416cb9cfc84ddd48ca2f3d3fce61881`. Sur `atlas`, note seule `docs/atlas/atexit-cleanup.md`. B‑07 et le chemin jusqu’à la seconde acquisition ont déjà été testés. Notre inventaire confirme une paire HA/LO pour `coreinit::__atexit_cleanup` et le traducteur la refuse sans résolution. Chercher dans les sources primaires publiques, épinglées au commit : le type de donnée, qui écrit/consomme le slot, les limites de ces preuves et un test synthétique court qui distingue l’adresse du slot de la valeur stockée. Une absence de preuve doit rester explicite. Aucun RPX, changement de code, exécution de callback, ni modification de `main`, de `astra` ou du banc privé. Dot conserve le raccord et les tests intégrés.
 
 ## Historique — Démarrage sans fenêtre (jalon 30)
 
