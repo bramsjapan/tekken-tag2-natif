@@ -1,5 +1,24 @@
 # Journal de sessions — Tekken Tag Tournament 2 natif
 
+## 2026-12-14 — Le troisième constructeur atteint une nouvelle dépendance
+
+**Ce qui a été fait :**
+- Fait entrer la vraie boucle dans le troisième constructeur. Il initialise et enregistre ses deux premiers objets comme attendu, puis s’arrête devant le premier appel inédit. Le quatrième constructeur, qui réutilise les dépendances connues, se termine sur un banc séparé.
+- Inspecté les premiers appels des entrées suivantes : plusieurs réutilisent les mêmes fonctions, mais certaines ajoutent des dépendances. Ce n’est pas encore un groupe exécutable de bout en bout.
+
+**Décisions techniques prises et pourquoi :**
+- Faire avancer la boucle jusqu’aux nouvelles dépendances au lieu de sauter le troisième constructeur. Tester le quatrième à part sans faire passer son succès pour un résultat de la boucle.
+- Conserver les données du jeu et les bancs qui en découlent dans l’atelier privé.
+
+**Tests ajoutés/modifiés et ce qu’ils couvrent précisément :**
+- Banc privé Linux x86‑64 : champs calculés, liens de la liste, index de la boucle et contexte au point d’arrêt dans le troisième constructeur. Pour le quatrième, champs, enregistrement et retour avec pile et registres restaurés. Pas de changement du traducteur public à ce jalon.
+
+**Limites connues / pas encore gérées :**
+- Les nouvelles dépendances du troisième constructeur bloquent la boucle. Le quatrième n’a pas encore été appelé par la boucle ; le cinquième a d’autres dépendances à vérifier.
+
+**Prochaine étape prévue :**
+- Suivre le premier nouveau trampoline jusque dans sa cible et identifier le premier appel requis. Ne réintégrer le quatrième dans la boucle qu’après validation du retour complet du troisième.
+
 ## 2026-12-14 — La boucle originale appelle ses deux premières routines
 
 **Ce qui a été fait :**

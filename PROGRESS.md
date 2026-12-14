@@ -158,3 +158,9 @@ Reproduire : `python3 -B tests/check_link.py -v` ; ajouter `CHECK_WINDOWS=1` pou
 - Le banc natif Linux x86‑64 part maintenant de la vraie routine d’initialisation liée à la table réelle. La boucle choisit les deux premières cibles, exécute leurs écritures et enregistrements, puis atteint la troisième et s’arrête explicitement sans l’appeler. Les octets de données attendus, la liste et l’état de contrôle sont vérifiés.
 - Un banc avec terminaison juste après les deux entrées vérifie le retour et la restauration de la pile, LR et r31 ; tests distincts du cas déjà initialisé et du budget de boucle. Le drapeau est posé avant les appels par le code original : on ne réutilise donc pas l’état partiellement initialisé pour prétendre poursuivre après un échec.
 - Liste de destinations autorisées par site pour les appels indirects. Le test écrit d’abord détecte le manque, puis confirme qu’une fonction connue mais non autorisée à ce site est rejetée. 37 tests génériques passent. Ni le reste de la table, ni le démarrage entier ni l’exécution Windows ne sont validés.
+
+## 14 décembre 2026 · Jalon 18 — La boucle entre dans le troisième constructeur
+
+- Les deux premières écritures et inscriptions du troisième constructeur s’exécutent depuis la vraie boucle. Le banc privé contrôle ces champs, la continuité de la liste d’objets et l’arrêt explicite au premier appel supplémentaire, sans représenter cet arrêt comme un vrai retour.
+- Le quatrième constructeur réutilise les fonctions traduites et se termine sur un banc séparé, avec contrôle des champs produits, des inscriptions, de la pile et du retour. Il ne fait pas encore partie du chemin continu. Le début des autres entrées a été inspecté : des dépendances communes se dégagent, mais pas un parcours intégral vérifié.
+- Pas de changement du traducteur public à ce jalon. Les données, le code émis et le banc propre au jeu restent privés.
