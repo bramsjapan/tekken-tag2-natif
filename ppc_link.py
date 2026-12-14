@@ -64,7 +64,7 @@ def emit_calls(section: bytes, base: int, funcs: dict[int, int], entry: int) -> 
     return emit_sparse_functions(sparse,entry)
 
 def emit_sparse_functions(funcs: dict[int,bytes], entry: int, permit_dynamic=True,
-                          *, checkpoint=False, import_calls=None, checkpoint_skips=(), checkpoint_stops=()) -> str:
+                          *, checkpoint=False, import_calls=None, checkpoint_skips=(), checkpoint_stops=(), probe_blocked_calls=()) -> str:
     """Emit C without copying the address gaps between selected functions."""
     if entry not in funcs or len(funcs) > 256 or sum(map(len,funcs.values())) > 65536:
         raise ValueError("invalid entry or outside prototype size limit")
@@ -81,6 +81,10 @@ def emit_sparse_functions(funcs: dict[int,bytes], entry: int, permit_dynamic=Tru
         raise ValueError("checkpoint mode requires one bounded prefix")
     if hooks and (not checkpoint or any(not 0<x<=0xffff for x in hooks.values())):
         raise ValueError("import hooks are only allowed for a bounded checkpoint")
+    blocked=set(probe_blocked_calls)
+    if blocked and checkpoint:
+        raise ValueError("blocked direct calls are for complete-function probes")
+    used_blocked=set()
     used_hooks=set()
     prev_end = 0
     bodies, edges, dynamic = {}, {}, set()
@@ -197,6 +201,13 @@ def emit_sparse_functions(funcs: dict[int,bytes], entry: int, permit_dynamic=Tru
                     continue
                 delta = ((w & 0x03fffffc) ^ 0x02000000) - 0x02000000
                 target = (pc + delta) & U32
+                if pc in blocked:
+                    if target in funcs:
+                        raise ValueError("cannot block a supplied direct-call target")
+                    used_blocked.add(pc)
+                    lines += [f"  s->lr = 0x{(pc+4)&U32:08x}u;",
+                              "  return -8; /* explicitly unavailable probe dependency */"]
+                    continue
                 if target not in funcs:
                     raise ValueError("call target is not a known function entry")
                 targets.add(target)
@@ -223,17 +234,25 @@ def emit_sparse_functions(funcs: dict[int,bytes], entry: int, permit_dynamic=Tru
                           f"  u8 *ptr{i} = ppc_word(s, addr{i}, PPC_READ);",
                           f"  if (!ptr{i}) return -1;",
                           f"  s->r[{d}] = ppc_load_word(ptr{i});"]
-            elif w >> 26 == 21:
-                if w&1:
-                    raise ValueError("record-setting rlwinm is not supported")
+            elif w >> 26 in (20,21):
                 sh,mb,me=(w>>11)&31,(w>>6)&31,(w>>1)&31
                 valid=range(mb,me+1) if mb<=me else [*range(mb,32),*range(0,me+1)]
                 mask=sum(1<<(31-j) for j in valid)
                 src=f"s->r[{d}]"
                 expr=f"(({src} << {sh}) | ({src} >> {32-sh}))" if sh else src
-                lines.append(f"  s->r[{a}] = {expr} & 0x{mask:08x}u;")
-            elif w >> 26 == 47:
-                # Validate the complete guest address span before writing.
+                keep=f" | (s->r[{a}] & 0x{U32^mask:08x}u)" if w>>26==20 else ""
+                lines.append(f"  s->r[{a}] = ({expr} & 0x{mask:08x}u){keep};")
+                if w&1:
+                    lines += [f"  u32 cr0_{i} = (s->r[{a}] & 0x80000000u ? 8u : s->r[{a}] ? 4u : 2u) | (s->xer >> 31);",
+                              f"  s->cr = (s->cr & 0x0fffffffu) | (cr0_{i} << 28);"]
+            elif w >> 26 == 24:
+                lines.append(f"  s->r[{a}] = s->r[{d}] | 0x{w&0xffff:04x}u;")
+            elif w >> 26 in (46,47):
+                load=w>>26==46
+                if load and a>=d:
+                    raise ValueError("load-multiple overlaps base register")
+                mode="PPC_READ" if load else "PPC_WRITE"
+                # Validate the complete guest span before modifying architectural state.
                 imm=((w&0xffff)^0x8000)-0x8000
                 src=f"s->r[{a}]" if a else "0u"
                 n=32-d
@@ -241,10 +260,13 @@ def emit_sparse_functions(funcs: dict[int,bytes], entry: int, permit_dynamic=Tru
                           f"  if (block{i} > 0x{0xffffffff-4*(n-1):08x}u) return -1;",
                           f"  u8 *ptrs{i}[{n}];",
                           f"  for (u32 j=0; j<{n}u; ++j) {{",
-                          f"    ptrs{i}[j]=ppc_word(s,block{i}+4u*j,PPC_WRITE);",
+                          f"    ptrs{i}[j]=ppc_word(s,block{i}+4u*j,{mode});",
                           f"    if (!ptrs{i}[j]) return -1;",
-                          "  }",
-                          f"  for (u32 j=0; j<{n}u; ++j) ppc_store_word(ptrs{i}[j],s->r[{d}u+j]);"]
+                          "  }"]
+                if load:
+                    lines.append(f"  for (u32 j=0; j<{n}u; ++j) s->r[{d}u+j]=ppc_load_word(ptrs{i}[j]);")
+                else:
+                    lines.append(f"  for (u32 j=0; j<{n}u; ++j) ppc_store_word(ptrs{i}[j],s->r[{d}u+j]);")
             elif w >> 26 in (32, 33, 36, 37):
                 op=w>>26
                 update=op in (33,37)
@@ -301,6 +323,8 @@ def emit_sparse_functions(funcs: dict[int,bytes], entry: int, permit_dynamic=Tru
         else:
             bodies[start] = lines + ["  return s->lr == expected ? 0 : -1;"]
         edges[start] = targets
+    if used_blocked!=blocked:
+        raise ValueError("unused blocked direct-call site")
     if used_stops!=stops:
         raise ValueError("unused checkpoint stop address")
     if used_skips!=skips:

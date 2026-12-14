@@ -8,9 +8,15 @@ Mise à jour à chaque résultat vérifié ; journal et commandes de reproductio
 | 2. Démontrer la chaîne de recompilation | ✅ | Première mini-routine, corrections d’adresses, appels directs, conditions et pile vérifiés. Compilation PE x64 d’un banc inspectée. |
 | 3. Étendre le traducteur et sa mémoire | 🟡 | Boucles, mémoire multizone et appels indirects vers des entrées connues validés ; [audit d’un analyseur Wii U](AUDIT-OUTILS.md) rédigé. Restent notamment les conventions flottantes, les imports système et l’inventaire des instructions manquantes sur du code réel. |
 | 4. Recompiler un premier bloc réel | ✅ | Deux fonctions du RPX Europe v16, reliées par un appel interne confirmé, exécutées sur 4 102 cas Linux x86-64. Premier banc PE x64 réel compilé, non lancé sous Windows. |
-| 5. Démarrer sans fenêtre | 🟡 | Le chemin sans débogueur entre dans l’initialisation, relit les données réelles et atteint le premier constructeur. Le cas déjà initialisé revient normalement. Le premier constructeur a atteint son premier helper ; son deuxième helper est validé séparément. |
+| 5. Démarrer sans fenêtre | 🟡 | Le chemin sans débogueur entre dans l’initialisation, relit les données réelles et atteint le premier constructeur. Le cas déjà initialisé revient normalement. Les deux premiers constructeurs se terminent sur le même état partagé du banc natif cloud : données et liste d’enregistrement vérifiées. |
 | 6. Afficher le menu | ⬜ | Adaptation GX2, compilation des shaders, gestion des textures et commandes graphiques. Premier menu interactif affiché. |
 | 7. Jouer un combat local | ⬜ | Combat jouable et stable, commandes et audio, puis sauvegarde et rechargement. Finitions et régressions. |
 | 8. Livrer un EXE natif Windows x64 | ⬜ | Exécution réellement vérifiée sous Windows, procédure reproductible à partir d’un dump local, puis Setup.exe, sans inclusion du jeu ni émulateur requis. |
 
-**En cours sur le cloud :** terminer la première fonction appelée par le premier constructeur, puis vérifier le constructeur entier sur ses données. Élargir la couverture du traducteur sur les instructions effectivement rencontrées. Le fichier d’origine et les résultats contenant du code du jeu ne sont pas dans le dépôt.
+**En cours sur le cloud :** relier les deux constructeurs à la boucle réelle de démarrage, puis atteindre le suivant. Élargir la couverture du traducteur sur les instructions effectivement rencontrées. Le fichier d’origine et les résultats contenant du code du jeu ne sont pas dans le dépôt.
+
+## Risques à traiter avant de promettre un démarrage complet
+
+- **Mémoire :** le modèle actuel vérifie des régions bornées. Définir les droits et la résolution d’adresses à l’échelle des pages, puis éprouver accès aux frontières et piles.
+- **Flottants :** tester représentation, arrondis, NaN, zéros signés et sauvegarde des registres du PPC avant de se fier au calcul flottant x86‑64. Pas encore implémenté.
+- **Cafe OS :** identifier les imports réellement atteints ; définir leurs contrats (notamment threads, temps et fichiers). Les sondes actuelles ne remplacent pas ces services. Sur l’étape graphique, commencer par un rendu minimal correctement comparé avant de promettre le menu.
