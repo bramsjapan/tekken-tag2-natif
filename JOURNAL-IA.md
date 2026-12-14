@@ -1,5 +1,24 @@
 # Journal de sessions — Tekken Tag Tournament 2 natif
 
+## 2026-12-14 — Jalons 45–47 : installation du nettoyage et retour au constructeur appelant
+
+**Ce qui a été fait :**
+- Fusion de B‑08 après contrôle des sources épinglées. Exécuté le stockage du pointeur de nettoyage, distingué de l’inscription du callback dans la table. Le singleton finit sa seconde chaîne, publie ses pointeurs et retourne. L’appelant range l’objet retourné, actualise le compteur de références et restaure le retour d’origine.
+
+**Décisions techniques prises et pourquoi :**
+- Adresse du slot distincte de sa valeur ; zéro injecté comme état de départ du banc, jamais le pointeur attendu. Les deux relocalisations d’import sont justifiées séparément et seules ces deux entrées sont liées à une adresse du banc privé. Aucune exécution de callback. Même propriétaire de verrou suivi avant et après chaque pont ; pas d’extension de l’outil général.
+
+**Tests ajoutés/modifiés et ce qu'ils couvrent précisément :**
+- Linux, RPX privé : emplacement et mot gros-boutiste écrits, tables distinctes, sentinelles préservées, lecture seule et omission du stockage refusées. Témoins sans libération interne, sans deuxième copie, sans libération finale du singleton, et sans libération chez l’appelant, tous détectés.
+- Compteur de l’objet : chemin normal 2 → 3 et témoin indépendant au maximum non signé sans débordement. Pile, registres sauvés et retour englobant vérifiés. Suite publique : 151 tests, PE inspecté sans exécution Windows.
+
+**Limites connues / pas encore gérées :**
+- Le montage est un banc Linux de fragments raccordés, sans chargeur Cafe général ni contrat Nintendo prouvé. Le pointeur de sortie n’est pas appelé. Pas de démarrage bout en bout.
+
+**Prochaine étape prévue :**
+- Reproduire la provenance du receveur de l’objet englobant dans le vrai bloc précédent, puis poursuivre ses premières écritures et retrouver le chemin de retour du constructeur.
+
+
 ## 2026-12-14 — Jalons 43–44 : retour de l’affectation et entrée dans l’enregistrement de nettoyage
 
 **Ce qui a été fait :**
