@@ -251,3 +251,7 @@ Banc isolé avec état initial du tas reconstruit. Code réel recompilé : les d
 ### Jalon 33 : fin de la routine de préparation, sur banc isolé
 
 Après le retour des deux allocations, le banc exécute l’inscription, les deux transferts de 64 bits, les deux initialisations de mutex et les écritures de fin de l’objet. La pile, LR et les non-volatils contrôlés sont restaurés à l’arrêt avant `blr`. Le cadre a été reconstruit pour le banc ; le retour complet du troisième constructeur n’a pas été démontré. Les FPR ne sont utilisés qu’en conteneurs de bits.
+
+### Jalon 34 : le pointeur revient à l’appelant
+
+Le banc privé suit les retours du cadre reconstruit, vérifie que le pointeur de l’objet préparé est enregistré et que le maillon suivant rejoint la tête de la liste. Il atteint l’appel suivant sans l’exécuter. Son premier argument référence un pointeur dont la provenance sur le vrai chemin reste à vérifier. Pas de nouveau code public, ni de conclusion sur le constructeur entier.

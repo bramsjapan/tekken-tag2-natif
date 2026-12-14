@@ -1,5 +1,23 @@
 # Journal de sessions — Tekken Tag Tournament 2 natif
 
+## 2026-12-14 — Jalon 34 : publication de l’objet et reprise chez l’appelant
+
+**Ce qui a été fait :**
+- Prolongé le banc privé du jalon 33 sur le même état : avec les registres et la pile restaurés, exécuté le vrai code d’appelant qui enregistre le pointeur de l’objet préparé. Le code forme ensuite un nouveau maillon dans la liste d’inscription et atteint le prochain appel, paramètres préparés.
+
+**Décisions techniques prises et pourquoi :**
+- Les deux contrôles aux instructions de retour relèvent les valeurs LR et de pile produites par le code ; le raccord suit ces adresses exactes dans le banc. Ne pas partir artificiellement sur le cas sautant le prochain appel.
+- Vérifier le mot de départ du nouveau maillon depuis le RPX. Le cadre et le départ du tas restent reconstruits, comme aux jalons précédents.
+
+**Tests ajoutés/modifiés et ce qu'ils couvrent précisément :**
+- Banc privé Linux x86-64 : le receveur contient le pointeur de l’objet, le maillon pointe vers l’ancienne tête, le nouvel appel est approché avec ses paramètres et le cadre reste cohérent. Le mutant sans second déverrouillage est détecté avant les nouvelles écritures. Pas de modification des sources ou des tests publics depuis le jalon 33.
+
+**Limites connues / pas encore gérées :**
+- L’appel suivant n’a pas été exécuté. Il charge un pointeur à travers son premier argument avant de choisir s’il appelle une autre routine. La valeur de ce pointeur dans le contexte réel n’a pas encore été établie ; ne pas la fabriquer. Toujours pas de démarrage complet démontré.
+
+**Prochaine étape prévue :**
+- Récupérer la provenance de l’argument et l’état invité réellement attendu, puis exercer la branche correspondante avant de conclure sur le retour de la routine externe.
+
 ## 2026-12-14 — Jalon 33 : la routine de préparation atteint son retour
 
 **Ce qui a été fait :**

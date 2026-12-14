@@ -86,3 +86,5 @@ Ne pas publier d’artefacts provenant du jeu. Avant de coder, réutiliser les o
 | Non-doublon / dépendances | Aucun fichier privé côté Astra ; Dot continue de définir les frontières des blocs du jeu, d’écrire les assertions et de faire tourner les bancs natifs privés. Après revue, Dot substituera la recette à un script réellement utilisé pour tester le gain. |
 
 **Jalon 33 · Côté Dot :** la routine atteint son retour après les copies 64 bits et les mutex suivants. À suivre : raccord vers l’appelant et continuation du troisième constructeur. La mission A‑04 porte seulement sur l’outillage ; ne pas retracer ces blocs côté Astra.
+
+**Jalon 34 · Côté Dot :** pointeur de l’objet enregistré par l’appelant, inscription suivante confirmée sur le banc. Dot reconstruit la provenance de l’argument qui détermine la branche du prochain appel. A‑04 continue indépendamment sur `astra`.

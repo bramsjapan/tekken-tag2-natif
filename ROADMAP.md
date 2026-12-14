@@ -32,3 +32,5 @@ Mise à jour à chaque résultat vérifié ; journal et commandes de reproductio
 **Jalon 32 :** le sous-programme d’allocation termine ses deux demandes et publie le nouvel objet sur un banc isolé repris à l’état du tas attendu. Le démarrage complet reste non validé. Prochaine vérification : reprise du troisième constructeur après ce retour, arrivée au premier transfert via registres flottants.
 
 **Jalon 33 :** la routine préparant l’objet restaure son cadre et atteint l’instruction de retour sur banc isolé. Les transferts via FPR conservent les bits ; le retour intégré du troisième constructeur reste à démontrer.
+
+**Jalon 34 :** après les raccords du banc isolé, l’objet est enregistré chez l’appelant et le prochain appel est atteint. En vérifier les données d’entrée avant de tester sa branche réelle.
