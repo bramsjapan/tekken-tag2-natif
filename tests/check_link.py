@@ -6,6 +6,7 @@ import sys
 import tempfile
 import unittest
 
+ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from ppc_link import (ADDR32, ADDR16_LO, ADDR16_HA, REL24, BLR, Reloc, apply_relocations, emit_calls)
 
@@ -62,14 +63,14 @@ class LinkTests(unittest.TestCase):
             guest=Path(d)/"guest.c"
             guest.write_text(src)
             exe=Path(d)/"linked-test"
-            subprocess.run([os.environ.get("CC","cc"),"-std=c11","-O2","-Wall","-Wextra","-Werror",
+            subprocess.run([os.environ.get("CC","cc"),"-std=c11","-I",str(ROOT),"-O2","-Wall","-Wextra","-Werror",
                             str(guest),str(root/"check_link_harness.c"),"-o",str(exe)],check=True)
             subprocess.run([str(exe)],check=True)
             if os.environ.get("CHECK_WINDOWS") == "1":
                 objs=[]
                 for c in (guest,root/"check_link_harness.c"):
                     obj=Path(d)/(c.stem+".o")
-                    subprocess.run([os.environ.get("CC","cc"),"-std=c11","-O2","-mabi=ms","-D_WIN32",
+                    subprocess.run([os.environ.get("CC","cc"),"-std=c11","-I",str(ROOT),"-O2","-mabi=ms","-D_WIN32",
                                     "-ffreestanding","-fno-stack-protector","-fno-asynchronous-unwind-tables",
                                     "-fno-ident","-c",str(c),"-o",str(obj)],check=True)
                     objs.append(str(obj))

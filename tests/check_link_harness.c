@@ -1,10 +1,9 @@
-typedef unsigned int u32;
-typedef struct { u32 r[32]; u32 lr; u32 cr; u32 xer; } State;
+#include "ppc_state.h"
 extern int guest_calls(State *s);
 static int checks(void) {
     u32 x=0x12345678u;
     for (u32 j=0;j<4099;j++) {
-        State s;
+        State s = {0};
         for (u32 i=0;i<32;++i) s.r[i]=i+123u;
         s.lr=0x80004000u; s.cr=0x13572468u; s.xer=0x80000000u;
         if(j==0) x=0;

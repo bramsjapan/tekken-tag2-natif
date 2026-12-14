@@ -15,3 +15,5 @@ Aucun dump, RPX, contenu du jeu ni exécutable généré n’est versionné.
 `python3 -B tests/check_rpx.py -v` couvre le trajet RPX synthétique → résolution locale → C → x86-64. `python3 -B rpx_image.py fichier.rpx` analyse un RPX local ; `--apply-local` ne modifie que des copies en mémoire et ne charge pas les imports.
 
 `python3 -B tests/check_branches.py -v` couvre les comparaisons 32 bits et les choix conditionnels dans une fonction compilée en x86-64.
+
+`python3 -B tests/check_stack.py -v` couvre des cadres de pile imbriqués et les lectures/écritures big-endian dans une mémoire bornée.

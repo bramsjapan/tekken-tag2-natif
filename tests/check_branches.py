@@ -5,6 +5,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
 from ppc_link import emit_calls, BLR
 
@@ -17,10 +18,10 @@ class BranchTests(unittest.TestCase):
         template="""
 #include <stdint.h>
 #include <stdio.h>
-typedef struct { uint32_t r[32], lr, cr, xer; } State;
+#include "ppc_state.h"
 extern int guest_calls(State *s);
 static int check(uint32_t x, uint32_t so) {
-  State s={{0},0x1234,0xa713e952u,so<<31}; s.r[3]=x;
+  State s={0}; s.lr=0x1234; s.cr=0xa713e952u; s.xer=so<<31; s.r[3]=x;
   /* Independent oracle: widen to int64 before converting from signed PPC32. */
   int64_t value=(int64_t)x-(x>=0x80000000u ? INT64_C(4294967296) : 0);
   uint32_t rel_signed=(value < -1 ? 8u : (value > -1 ? 4u : 2u)) | so;
@@ -50,7 +51,7 @@ int main(void) {
             root=Path(d)
             (root/"generated.c").write_text(out)
             (root/"test.c").write_text(template)
-            subprocess.run([os.environ.get("CC","cc"),"-std=c11","-Wall","-Wextra","-Werror","-O2",
+            subprocess.run([os.environ.get("CC","cc"),"-std=c11","-I",str(ROOT),"-Wall","-Wextra","-Werror","-O2",
                             str(root/"generated.c"),str(root/"test.c"),"-o",str(root/"check")],check=True)
             subprocess.run([str(root/"check")],check=True)
 

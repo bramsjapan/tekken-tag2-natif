@@ -122,6 +122,24 @@ def emit_calls(section: bytes, base: int, funcs: dict[int, int], entry: int) -> 
                 lines.append(f"  s->r[{d}] = s->lr;")
             elif (w & 0xfc1fffff) == 0x7c0803a6:
                 lines.append(f"  s->lr = s->r[{d}];")
+            elif w >> 26 in (32, 33, 36, 37):
+                op=w>>26
+                update=op in (33,37)
+                load=op in (32,33)
+                if update and (a==0 or (load and d==a)):
+                    raise ValueError("invalid base register for update-form memory instruction")
+                imm=((w&0xffff)^0x8000)-0x8000
+                src=f"s->r[{a}]" if a else "0u"
+                lines += [f"  u32 addr{i} = {src} + (u32){imm};",
+                          f"  u8 *ptr{i} = ppc_word(s, addr{i});",
+                          f"  if (!ptr{i}) return -1;"]
+                if load:
+                    lines.append(f"  s->r[{d}] = ppc_load_word(ptr{i});")
+                else:
+                    # For stwu r1,disp(r1), store the *old* r1 as the back chain.
+                    lines.append(f"  ppc_store_word(ptr{i}, s->r[{d}]);")
+                if update:
+                    lines.append(f"  s->r[{a}] = addr{i};")
             elif w >> 26 == 14:
                 imm = ((w & 0xffff) ^ 0x8000) - 0x8000
                 src = f"s->r[{a}]" if a else "0u"
@@ -151,8 +169,7 @@ def emit_calls(section: bytes, base: int, funcs: dict[int, int], entry: int) -> 
         if addr not in reachable:
             reachable.add(addr)
             todo.extend(edges[addr])
-    out = ["typedef unsigned int u32;", '_Static_assert(sizeof(u32) == 4, "u32");',
-           "typedef struct { u32 r[32]; u32 lr; u32 cr; u32 xer; } State;"]
+    out = ['#include "ppc_state.h"']
     out += [f"static int f_{addr:08x}(State *s);" for addr in sorted(reachable)]
     for addr in sorted(reachable):
         out += [f"static int f_{addr:08x}(State *s) {{", *bodies[addr], "}"]

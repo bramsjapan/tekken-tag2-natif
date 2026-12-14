@@ -8,6 +8,7 @@ import sys
 import tempfile
 import unittest
 import zlib
+ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
 from ppc_link import emit_calls
 from rpx_image import RPX, ALLOC, ZLIB, IMPORTS
@@ -96,7 +97,7 @@ class RPXTests(unittest.TestCase):
             guest.write_text(src)
             exe=Path(d)/"rpx-native"
             harness=Path(__file__).with_name("check_link_harness.c")
-            subprocess.run([os.environ.get("CC","cc"),"-std=c11","-O2","-Wall","-Wextra","-Werror",
+            subprocess.run([os.environ.get("CC","cc"),"-std=c11","-I",str(ROOT),"-O2","-Wall","-Wextra","-Werror",
                             str(guest),str(harness),"-o",str(exe)],check=True)
             subprocess.run([str(exe)],check=True)
 
