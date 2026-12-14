@@ -432,10 +432,14 @@ def emit_sparse_functions(funcs: dict[int,bytes], entry: int, permit_dynamic=Tru
                               f"  ppc_store_word(lo{i},(u32)s->fpr[{d}]);"]
                 if op==55:
                     lines.append(f"  s->r[{a}]=addr{i};")
-            elif w >> 26 == 38:
-                imm=((w&0xffff)^0x8000)-0x8000
+            elif w >> 26 == 38 or (w & 0xfc0007ff) == 0x7c0001ae:
                 src=f"s->r[{a}]" if a else "0u"
-                lines += [f"  u32 addr{i} = {src} + (u32){imm};",
+                if w >> 26 == 38:  # stb
+                    imm=((w&0xffff)^0x8000)-0x8000
+                    offset=f"(u32){imm}"
+                else:  # stbx: RB is read even when it names r0.
+                    offset=f"s->r[{(w>>11)&31}]"
+                lines += [f"  u32 addr{i} = {src} + {offset};",
                           f"  u8 *ptr{i} = ppc_byte(s, addr{i}, PPC_WRITE);",
                           f"  if (!ptr{i}) return -1;",
                           f"  *ptr{i} = (u8)s->r[{d}];"]
