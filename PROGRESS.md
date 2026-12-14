@@ -152,3 +152,9 @@ Reproduire : `python3 -B tests/check_link.py -v` ; ajouter `CHECK_WINDOWS=1` pou
 
 - Nouveau test synthétique écrit d’abord : le traducteur initial n’exposait pas de listes de saut local distinctes. Les nouveaux sauts `bctr` déclarés n’acceptent que des labels de leur propre fonction, sans modification de LR. Ils ne rendent pas les labels appelables avec `bctrl`. Les branches arrière consomment le budget existant.
 - Le test vérifie aussi le retour via le LR préservé par un trampoline terminal et l’absence de reprise après une erreur de transfert. La suite de 36 tests passe. La découverte des cibles locales et le classement automatique des fonctions sans retour ne sont pas implémentés.
+
+## 14 décembre 2026 · Jalon 17 — Deux constructeurs appelés par la boucle réelle
+
+- Le banc natif Linux x86‑64 part maintenant de la vraie routine d’initialisation liée à la table réelle. La boucle choisit les deux premières cibles, exécute leurs écritures et enregistrements, puis atteint la troisième et s’arrête explicitement sans l’appeler. Les octets de données attendus, la liste et l’état de contrôle sont vérifiés.
+- Un banc avec terminaison juste après les deux entrées vérifie le retour et la restauration de la pile, LR et r31 ; tests distincts du cas déjà initialisé et du budget de boucle. Le drapeau est posé avant les appels par le code original : on ne réutilise donc pas l’état partiellement initialisé pour prétendre poursuivre après un échec.
+- Liste de destinations autorisées par site pour les appels indirects. Le test écrit d’abord détecte le manque, puis confirme qu’une fonction connue mais non autorisée à ce site est rejetée. 37 tests génériques passent. Ni le reste de la table, ni le démarrage entier ni l’exécution Windows ne sont validés.

@@ -65,7 +65,7 @@ def emit_calls(section: bytes, base: int, funcs: dict[int, int], entry: int) -> 
 
 def emit_sparse_functions(funcs: dict[int,bytes], entry: int, permit_dynamic=True,
                           *, checkpoint=False, import_calls=None, checkpoint_skips=(), checkpoint_stops=(), probe_blocked_calls=(),
-                          local_jump_targets=None) -> str:
+                          local_jump_targets=None, linked_call_targets=None) -> str:
     """Emit C without copying the address gaps between selected functions."""
     if entry not in funcs or len(funcs) > 256 or sum(map(len,funcs.values())) > 65536:
         raise ValueError("invalid entry or outside prototype size limit")
@@ -90,6 +90,13 @@ def emit_sparse_functions(funcs: dict[int,bytes], entry: int, permit_dynamic=Tru
     if local_table and (checkpoint or not permit_dynamic):
         raise ValueError("local indirect jumps require dynamic non-checkpoint mode")
     used_local=set()
+    linked={pc:tuple(dest) for pc,dest in (linked_call_targets or {}).items()}
+    if linked and (checkpoint or not permit_dynamic):
+        raise ValueError("linked indirect calls require dynamic non-checkpoint mode")
+    if any(not dest or len(set(dest))!=len(dest) or not set(dest)<=funcs.keys()
+           for dest in linked.values()):
+        raise ValueError("empty, duplicate or unknown indirect call target")
+    used_linked=set()
     used_hooks=set()
     prev_end = 0
     bodies, edges, dynamic = {}, {}, set()
@@ -244,6 +251,16 @@ def emit_sparse_functions(funcs: dict[int,bytes], entry: int, permit_dynamic=Tru
                 lines += [f"  s->lr = 0x{(pc+4)&U32:08x}u;",
                           f"  int status{i} = f_{target:08x}(s, depth);",
                           f"  if (status{i}) return status{i};"]
+            elif w == BCTRL and pc in linked:
+                used_linked.add(pc)
+                targets.update(linked[pc])
+                lines += [f"  s->lr = 0x{(pc+4)&U32:08x}u;",
+                          f"  int status{i};",
+                          "  if (depth >= 32u) return -4;",
+                          "  switch (s->ctr & 0xfffffffcu) {"]
+                for addr in linked[pc]:
+                    lines.append(f"  case 0x{addr:08x}u: status{i}=f_{addr:08x}(s,depth+1u); break;")
+                lines += ["  default: return -3;", "  }", f"  if (status{i}) return status{i};"]
             elif w == BCTRL:
                 dynamic.add(start)
                 lines += [f"  s->lr = 0x{(pc+4)&U32:08x}u;",
@@ -355,6 +372,8 @@ def emit_sparse_functions(funcs: dict[int,bytes], entry: int, permit_dynamic=Tru
         else:
             bodies[start] = lines + ["  return s->lr == expected ? 0 : -1;"]
         edges[start] = targets
+    if used_linked!=set(linked):
+        raise ValueError("unused linked indirect call site")
     if used_local!=set(local_table):
         raise ValueError("unused local indirect jump site")
     if used_blocked!=blocked:

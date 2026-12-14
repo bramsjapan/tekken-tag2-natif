@@ -14,6 +14,33 @@ def words(*v):return struct.pack(f">{len(v)}I",*v)
 def mtctr(r):return 0x7c0903a6|(r<<21)
 
 class TargetRoleTests(unittest.TestCase):
+    def test_call_site_cannot_reach_other_known_function(self):
+        funcs={
+            0x1000:words(0x7d6802a6,mtctr(4),BCTRL,0x7d6803a6,BLR),
+            0x1020:words(0x38630002,BLR),
+            0x1030:words(0x38630004,BLR),
+        }
+        with self.assertRaisesRegex(ValueError,"unknown indirect call target"):
+            emit_sparse_functions(funcs,0x1000,linked_call_targets={0x1008:[0x1040]})
+        c=emit_sparse_functions(funcs,0x1000,linked_call_targets={0x1008:[0x1020]})
+        with tempfile.TemporaryDirectory() as d:
+            root=Path(d)
+            (root/"code.c").write_text(c)
+            (root/"check.c").write_text(r"""
+#include "ppc_state.h"
+extern int guest_calls(State *);
+int main(void) {
+    State x={0};x.lr=0x8000;x.r[4]=0x1023;
+    if(guest_calls(&x)||x.r[3]!=2||x.lr!=0x8000)return 1;
+    x.r[4]=0x1030;
+    if(guest_calls(&x)!=-3||x.r[3]!=2||x.lr!=0x100c)return 2;
+    return 0;
+}
+""")
+            subprocess.run(["cc","-std=c11","-I",str(ROOT),"-O2","-Wall","-Wextra","-Werror",
+                            str(root/"code.c"),str(root/"check.c"),"-o",str(root/"check")],check=True)
+            subprocess.run([str(root/"check")],check=True)
+
     def test_role_boundaries_and_tail_trampoline_return(self):
         funcs={
             0x1000:words(0x7d6802a6,mtctr(4),BCTRL,0x7d6803a6,0x38a00009,BLR),

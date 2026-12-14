@@ -1,5 +1,24 @@
 # Journal de sessions — Tekken Tag Tournament 2 natif
 
+## 2026-12-14 — La boucle originale appelle ses deux premières routines
+
+**Ce qui a été fait :**
+- Recompilé la routine d’initialisation intégrale avec ses deux premiers constructeurs : sur le banc Linux x86‑64, c’est la boucle originale qui lit les entrées de la table et les appelle. Sur la vraie table, elle s’arrête au troisième appel non lié.
+
+**Décisions techniques prises et pourquoi :**
+- Autoriser les destinations de chaque site d’appel indirect explicitement, plutôt que d’accepter toute fonction connue. Une sonde interrompue n’est pas un démarrage réussi : reprendre depuis un état froid, pas depuis son drapeau d’initialisation déjà posé.
+- Garder le RPX et le banc propre au jeu privés ; seules les sources génériques, les tests synthétiques et les notes sont versionnés.
+
+**Tests ajoutés/modifiés et ce qu’ils couvrent précisément :**
+- Test synthétique écrit avant l’implémentation et constaté en échec : le site appelle une cible déclarée et rejette une autre fonction pourtant traduite. La suite passe ensuite.
+- Banc privé : table réelle, contrôle mémoire après deux appels et arrêt avant la troisième cible ; retour normal avec terminaison après les deux entrées (table raccourcie dans le banc), chemin déjà initialisé et épuisement du budget.
+
+**Limites connues / pas encore gérées :**
+- Le troisième constructeur, le reste de la table, la suite du démarrage, le menu et l’exécution Windows ne sont pas validés. Les listes par site sont encore explicites.
+
+**Prochaine étape prévue :**
+- Identifier puis traduire la prochaine routine de la table. L’ajouter à la liste seulement après vérification indépendante de ses effets.
+
 ## 2026-12-14 — Séparer appels et sauts locaux
 
 **Ce qui a été fait :**
