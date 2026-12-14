@@ -199,3 +199,9 @@ Reproduire : `python3 -B tests/check_link.py -v` ; ajouter `CHECK_WINDOWS=1` pou
 - Les paires de relocations d’import du relais d’allocation et du relais de libération concordent entre notre lecteur RPX et nWiiURecomp. Ce dernier confirme également les limites du premier relais et le groupe d’appels du bloc qui y mène. Aucun moteur d’émulation utilisé.
 - Banc privé Linux x86‑64 jusqu’au saut terminal : préparation de 204 octets alignés à 8, arrondi d’un autre alignement, destinations distinctes, compteur équilibré, échec sur une case d’import non mappée. Le banc lie les pointeurs à des cases de test mais n’exécute aucun service de tas et ne fabrique pas un résultat d’allocation. [Les déclarations wut](https://github.com/devkitPro/wut/blob/master/include/coreinit/memdefaultheap.h) corroborent les arguments observés.
 - Pas de changement du traducteur ; 39 tests génériques vérifiés. Prochain cap : tester réellement une petite allocation en mémoire invitée, puis vérifier l’usage de son résultat par le bloc suivant.
+
+## 14 décembre 2026 · Jalon 25 — Un premier bloc réservé puis transmis au jeu
+
+- L’allocateur borné du banc réserve des octets dans une vraie zone mémoire invitée. Le chemin froid obtient un bloc de 204 octets aligné à 8 et suit sa branche de succès jusque dans la routine qui le reçoit. Le banc d’épuisement produit zéro sans bloc actif ; le code du jeu prend la voie d’échec, écrit zéro et restaure pile et LR jusqu’au point de contrôle avant retour.
+- Test synthétique écrit d’abord en échec puis passé : alignement, absence de chevauchement, régions et permissions, épuisement, libération invalide ou double, réutilisation et bord de l’espace invité. Régression : 40 tests.
+- Le banc raccorde explicitement des fragments natifs et maintient l’état invité. Ce n’est ni le vrai allocateur Wii U ni un retour continu du troisième constructeur. La prochaine cible est le corps de la routine qui reçoit le bloc.

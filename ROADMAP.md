@@ -13,7 +13,7 @@ Mise à jour à chaque résultat vérifié ; journal et commandes de reproductio
 | 7. Jouer un combat local | ⬜ | Combat jouable et stable, commandes et audio, puis sauvegarde et rechargement. Finitions et régressions. |
 | 8. Livrer un EXE natif Windows x64 | ⬜ | Exécution réellement vérifiée sous Windows, procédure reproductible à partir d’un dump local, puis Setup.exe, sans inclusion du jeu ni émulateur requis. |
 
-**En cours sur le cloud :** tester un tas invité borné. Les relais d’allocation et de libération sont reconnus et préparés, mais pas exécutés ; ne lier le quatrième qu’après le retour du troisième. Élargir la couverture du traducteur sur les instructions effectivement rencontrées. Le fichier d’origine et les résultats contenant du code du jeu ne sont pas dans le dépôt.
+**En cours sur le cloud :** suivre la routine qui initialise le bloc. Le banc réserve 204 octets en mémoire invitée et teste aussi l’épuisement ; ne lier le quatrième qu’après le retour du troisième. Élargir la couverture du traducteur sur les instructions effectivement rencontrées. Le fichier d’origine et les résultats contenant du code du jeu ne sont pas dans le dépôt.
 
 ## Risques à traiter avant de promettre un démarrage complet
 

@@ -1,5 +1,24 @@
 # Journal de sessions — Tekken Tag Tournament 2 natif
 
+## 2026-12-14 — Première allocation dans une mémoire invitée réelle du banc
+
+**Ce qui a été fait :**
+- Le modèle réserve un bloc de 204 octets réellement mappé dans le banc. Le code PPC traduit reçoit son adresse et choisit la voie de succès jusqu’au préfixe de la routine qui utilise le bloc.
+- Lorsque l’arène est trop petite, l’allocation renvoie zéro et le vrai code sélectionne son autre branche, écrit zéro dans le champ de destination et restaure le cadre de pile testé. Le test négatif de libération manquante du verrou reste détecté.
+
+**Décisions techniques prises et pourquoi :**
+- Le tas de la sonde est borné à une région invitée en lecture/écriture et tient une liste de blocs actifs. Un échec de capacité renvoie zéro ; un argument, une carte ou une libération invalide arrête la sonde. Aucun pointeur de mémoire hôte n’est passé au code du jeu.
+
+**Tests ajoutés/modifiés et ce qu’ils couvrent précisément :**
+- Nouveau test synthétique écrit avant l’implémentation : alignement, blocs disjoints dans la zone, écriture sur les octets mappés, épuisement, refus de libérer l’intérieur d’un bloc ou deux fois, réutilisation, permissions et limite de l’espace 32 bits.
+- Banc privé Linux x86‑64 : une mémoire et un état du jeu conservés sur les fragments raccordés du chemin froid ; succès à 204 octets / alignement 8 et cas d’épuisement avec contrôle du pointeur, des branches et de la pile.
+
+**Limites connues / pas encore gérées :**
+- Pas de vrai tas Wii U ni de prise en charge complète des conventions d’allocation ; la routine qui initialise le bloc n’a pas fini et le troisième constructeur ne revient pas encore via la boucle. Aucun contenu du jeu publié.
+
+**Prochaine étape prévue :**
+- Continuer la routine qui utilise le bloc alloué, en ajoutant seulement les instructions nécessaires et leurs tests.
+
 ## 2026-12-14 — Le chemin froid atteint le tas par défaut
 
 **Ce qui a été fait :**
