@@ -23,4 +23,31 @@ static inline int cafe_ghs_probe(CafeGhsProbe *lock, State *s, u32 operation, u3
     }
     return CAFE_GHS_INVALID;
 }
+
+/* Test-only oracle. It checks both the previously observed state and the
+ * advertised transition, so a reset or an omitted event cannot count as success. */
+typedef struct { u32 operation, actor, owner_after, depth_after; } CafeGhsEdge;
+typedef struct { const CafeGhsEdge *edges; u32 count, next; int failed; } CafeGhsTrace;
+enum { CAFE_GHS_BAD_TRACE=-12 };
+static inline int cafe_ghs_trace_call(CafeGhsTrace *t, CafeGhsProbe *lock, State *s,
+                                      u32 operation, u32 owner) {
+    if (!t) return CAFE_GHS_BAD_TRACE;
+    if (t->failed || !lock || !t->edges || t->next>=t->count) goto mismatch;
+    const CafeGhsEdge *expected=t->edges+t->next;
+    const CafeGhsEdge *previous=t->next?expected-1:0;
+    if (lock->owner!=(previous?previous->owner_after:0u) ||
+        lock->depth!=(previous?previous->depth_after:0u) ||
+        operation!=expected->operation || owner!=expected->actor) goto mismatch;
+    if (cafe_ghs_probe(lock,s,operation,owner) || lock->owner!=expected->owner_after ||
+        lock->depth!=expected->depth_after) goto mismatch;
+    ++t->next;
+    return 0;
+mismatch:
+    t->failed=1;
+    return CAFE_GHS_BAD_TRACE;
+}
+static inline int cafe_ghs_trace_done(const CafeGhsTrace *t, const CafeGhsProbe *lock) {
+    return t && lock && !t->failed && t->next==t->count && !lock->owner && !lock->depth
+           ? 0 : CAFE_GHS_BAD_TRACE;
+}
 #endif

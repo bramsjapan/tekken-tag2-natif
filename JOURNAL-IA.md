@@ -1,5 +1,25 @@
 # Journal de sessions — Tekken Tag Tournament 2 natif
 
+## 2026-12-14 — Continuité du verrou et libération manquante détectée
+
+**Ce qui a été fait :**
+- Un même état PowerPC, une même mémoire et un même verrou modèle sont suivis de la boucle initiale au premier fragment du troisième constructeur, puis à travers ses deux relais, leurs restaurations de pile et le prochain appel froid.
+- La séquence attendue acquisition → libération est contrôlée : identité du propriétaire, profondeur aux frontières et état final libre. Après libération, le préfixe de la nouvelle cible froide atteint un appel préparé avec r3 = 204 et r4 = 0 ; le rôle de ces valeurs n’a pas été déduit.
+
+**Décisions techniques prises et pourquoi :**
+- Conserver les raccords explicites du banc entre fragments, sans réinitialiser l’état en cours de route. Ne pas présenter ces raccords comme une exécution ininterrompue du jeu.
+- S’arrêter si l’ordre, le propriétaire ou la profondeur diffèrent de la séquence attendue. Le modèle garde r3 intact ; aucune conclusion n’est tirée sur sa consommation par Nintendo.
+
+**Tests ajoutés/modifiés et ce qu’ils couvrent précisément :**
+- Nouveau test synthétique écrit avant l’implémentation et constaté en échec : séquence récursive équilibrée, libération finale manquante, ordre inversé, mauvais propriétaire et remise à zéro artificielle entre deux événements.
+- Mutation du banc privé : omettre la libération au relais réel de la première voie. Le détecteur rejette l’état à profondeur 1 avec propriétaire encore enregistré, avant de continuer sur la voie froide.
+
+**Limites connues / pas encore gérées :**
+- La première voie a une continuité d’état démontrée malgré les raccords explicites ; la seconde n’est pas encore atteinte par la boucle. Le troisième constructeur ne retourne pas. Aucun arbitrage de threads Wii U ni preuve binaire du contrat de verrou.
+
+**Prochaine étape prévue :**
+- Suivre l’appel froid suivant et réduire les raccords explicites avant de réintégrer un retour complet.
+
 ## 2026-12-14 — Le démarrage à froid atteint un second bloc d’initialisation
 
 **Ce qui a été fait :**
