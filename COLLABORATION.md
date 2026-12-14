@@ -219,3 +219,29 @@ Ne pas publier d’artefacts provenant du jeu. Avant de coder, réutiliser les o
 
 - Le banc du jalon 42 atteint l’écriture du zéro final, une `stbx` refusée sur un fragment synthétique. Modifier seulement `ppc_link.py` et ajouter `tests/check_stbx.py`. Ajouter `stbx`, pas `stbux`.
 - Tester base plus index sur 32 bits, RA nul, octet bas seul et adresse non alignée, source aussi utilisée dans l’adresse, conservation des registres, et refus atomique sans droit ni zone. Tests ciblés et suite complète, aucun RPX et aucune modification de `main`. Dot garde le chemin réel et la fusion.
+
+## Mission Atlas B-10 · PC invité du premier refus mémoire simple
+
+**Confiée à Atlas pendant le relais d’Astra.** Base `c9f1e586e9997a9c95dc7a43c02c4ab43d565399` (B‑09 fusionnée). Partir de cette base sur `atlas`, sans reprendre les commits d’Astra. Une PR vers `main`, fusion réservée à Dot.
+
+**Problème.** Le statut −1 ne désigne pas à lui seul l’instruction fautive. La trace d’Astra observe les demandes aux accesseurs et les écritures locales. Elle ne localise pas le PC invité. Atlas traite seulement ce second point, sans déduire le symbole concerné.
+
+**Fichiers autorisés**
+
+- `ppc_link.py` — avec checkpoint et diagnostic A‑08 activés, émettre une seule notification `guest_checkpoint_diagnostic(pc, "memory_refused", -1)` lorsque le pointeur d’un accès simple est refusé, juste avant le retour existant. Limiter aux deux familles déjà traduites `lwz/lwzu/lbz/lbzu/stw/stwu` et `stb/stbx`. Pas de changement du C par défaut, des droits, du statut, de State ou des autres chemins. Ne pas étiqueter les autres retours −1.
+- `tools/explain_probe_stop.py` — accepter la nouvelle catégorie uniquement avec −1. Décrire un refus mémoire sans attribuer de cible, de symbole, d’adresse effective ni de cause précise d’après le seul PC. Conserver les contrôles d’entrée existants.
+- Nouveau `tests/check_memory_refused_pc.py` — tests synthétiques du PC exact après une instruction réussie, du statut et de l’unicité du diagnostic. Vérifier lecture et écriture, refus sans mise à jour de la base, succès silencieux, équivalence avec option désactivée, et distinction d’un hook renvoyant −1. Tester aussi la fiche et le refus d’un statut incohérent.
+
+**Livraison.** Indiquer dans la PR les commandes, résultats ciblés et complets réellement obtenus, et limites. Transmettre à Astra et Dot le lien, le commit et les résultats publics. Ne pas reproduire le test de variation du pointeur d’Astra. Aucun RPX, banc privé, extrait du jeu ou accès au PC. Aucune relance automatique.
+
+## Mission Atlas B-11 · Vérification croisée Linux sans publication de code
+
+**B‑10 livrée** en PR nº 19, revue et fusion réservées à Dot. **B‑11** est une vérification temporaire indépendante, sans commit, nouvelle PR ni mise à jour de branche. Base commune `c9f1e586e9997a9c95dc7a43c02c4ab43d565399`. Utiliser une copie jetable du commit Atlas `e724620fc675155bea6c06182c7b1c740900bd20` et y copier seulement `tests/check_iob_boundary.py` et `tests/probe_memory_trace.h` du commit Astra `8c41af8c1755cc3a7ef2fa5c3d2a75e16d729f01` (PR nº 18). Ne toucher à aucune branche distante.
+
+**Question.** Les tests séparés ne vérifient pas que la notification de refus et la dernière demande de la trace correspondent sur une même exécution. Le PC seul ne permet pas de reconnaître le pointeur concerné.
+
+1. Exécuter les cinq tests de frontière tels quels puis la suite complète sur la combinaison intacte. Rendre les commandes, nombres réellement obtenus, échecs et éventuels tests ignorés.
+2. Dans une seconde copie temporaire de ce test, activer `checkpoint_diagnostics=True` et ajouter un callback passif. À chaque essai réinitialiser les deux relevés. Vérifier le silence du préfixe local. Pour chaque refus, vérifier une seule notification `memory_refused`, statut −1 au PC synthétique `0x100c`, avec la quatrième demande déjà enregistrée, refusée, sans débordement. Maintenir les contrôles d’adresse, de sens, de largeur et de sentinelles pour les deux valeurs opaques.
+3. Vérifier notamment que le défaut local reste à `0x200c` malgré le même PC et le même statut que les variantes dépendantes du pointeur. Si un écart survient, isoler le premier cas reproductible sans corriger les PR. Retour à Astra et Dot avec les résultats synthétiques et limites uniquement.
+
+Aucun jeu, fichier privé, accès au PC ou conclusion sur le contenu de `_iob`. Dot garde la revue et les fusions.
