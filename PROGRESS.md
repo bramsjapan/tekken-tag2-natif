@@ -212,3 +212,9 @@ Reproduire : `python3 -B tests/check_link.py -v` ; ajouter `CHECK_WINDOWS=1` pou
 - Les relocations confirment l’import suivant `coreinit::OSInitMutex`. Le banc observe l’adresse attendue, sans exécuter l’import. La provenance de la disposition mémoire du mutex doit être recoupée.
 - Le traducteur ajoute `neg` sans OE, `stwux`, `add` sans mise à jour des indicateurs, `cmpw` et une boucle bornée avec rappel explicitement lié. Les nouveaux tests sont d’abord en échec, puis la suite passe (42 tests). Les bancs du jeu restent privés.
 - La règle de continuité du verrou et son test négatif sont inchangés : une seule instance d’état, raccords explicites entre fragments. Seule la boucle locale des quatre objets a été exécutée sans découpage par itération. Pas de retour complet du troisième constructeur.
+
+## 14 décembre 2026 · Jalon 27 — Test conditionnel après le mutex, sans faux retour
+
+- Après l’import encore non lié, un banc privé démarre **à l’instruction suivante** dans un état construit pour cette sonde. Le code PPC traduit prépare une allocation de 1 Mio alignée à 64, obtient une zone réellement adossée à l’arène du banc, vérifie la restauration de la pile du relais, puis range début, fin et taille. Une sentinelle montre que ce fragment n’écrit pas dans la zone prévue pour le mutex.
+- Ce test ne valide aucune exécution du mutex, ne prolonge pas encore le parcours intégré et n’implique pas que les limites ou les champs du mutex soient connus. Les branches suivantes restent à vérifier. Les 42 tests génériques passent.
+- [Mission Astra A-01](COLLABORATION.md#mission-astra-a-01--contrat-dosinitmutex) documentée sur la preuve indépendante du contrat. Dot garde les probes du parcours principal ; aucun code ou artefact du jeu publié.

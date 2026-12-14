@@ -1,5 +1,25 @@
 # Journal de sessions — Tekken Tag Tournament 2 natif
 
+## 2026-12-14 — Mission Astra cadrée, allocation suivante vérifiée en parallèle
+
+**Ce qui a été fait :**
+- Documenté la mission indépendante A‑01 d’Astra sur `OSInitMutex` : commit de référence, note à livrer, fichiers à ne pas modifier, preuves déjà acquises, critères et absence de dépendance aux bancs privés.
+- Exécuté séparément le bloc qui suit le retour de l’import, sans appeler ni simuler le mutex. Le code réel réclame 1 Mio aligné à 64 dans l’arène du banc et range l’adresse de début, l’adresse de fin et la taille dans l’objet.
+
+**Décisions techniques prises et pourquoi :**
+- Astra vérifie la disposition du mutex à partir de sources indépendantes ; Dot suit le code du jeu après l’appel. Ne pas traiter une adresse adjacente ou une taille d’allocation de 44 octets relevée dans une autre voie comme preuve de la disposition du mutex.
+- Le banc commence explicitement après le retour de l’import afin que son résultat ne puisse pas être confondu avec une initialisation fonctionnelle du mutex.
+
+**Tests ajoutés/modifiés et ce qu’ils couvrent précisément :**
+- Banc privé Linux x86‑64 : appel via le relais d’allocation déjà vérifié, bloc réellement mappé, emplacement des champs, retour du relais avec restauration de pile, témoin inchangé dans la zone réservée au mutex. Une attente initiale erronée sur un immédiat a été corrigée en relisant l’instruction de chargement haut : elle représente 1 Mio, pas 16 octets.
+- Analyse sans exécution des branches de fin : elles montrent d’autres opérations et un autre import à identifier. Pas de modification du traducteur ni des tests publics à ce jalon.
+
+**Limites connues / pas encore gérées :**
+- Pas de vrai retour d’`OSInitMutex` ; le chemin principal du constructeur est toujours arrêté devant l’import. Les opérations du suffixe après le point de contrôle ne sont pas encore validées.
+
+**Prochaine étape prévue :**
+- Continuer le suffixe en parallèle et vérifier la note d’Astra avant de brancher un modèle d’`OSInitMutex` au chemin principal.
+
 ## 2026-12-14 — Quatre objets initialisés, arrêt au mutex
 
 **Ce qui a été fait :**
