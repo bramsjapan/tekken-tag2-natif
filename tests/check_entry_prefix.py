@@ -42,7 +42,7 @@ int main(void) {
 
     def test_unbound_unused_and_branch(self):
         for body,hooks in [(words(0x48000001),{}),(words(0x38630000),{0x1000:1}),
-                           (words(0x48000008),{}),(words(0x4e800020),{})]:
+                           (words(0x48000008),{}),(words(0x4e800020,0x38630000),{})]:
             with self.assertRaises(ValueError):
                 emit_sparse_functions({0x1000:body},0x1000,checkpoint=True,import_calls=hooks)
 
