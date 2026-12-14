@@ -58,3 +58,16 @@ Ne pas publier d’artefacts provenant du jeu. Avant de coder, réutiliser les o
 **Jalon 31 · Côté Dot :** la première allocation interne réussie revient à l’appelant après la prise et la libération du même mutex. La prochaine cible est le second appel à l’allocateur réellement présent dans le chemin. Aucune A‑03 ouverte : ne pas engager d’inventaire général sans besoin précis.
 
 **Pour chaque nouveau service Cafe OS :** distinguer les relocalisations statiques, les sites vus sur le parcours et les comportements reproduits sur le banc. Épingler les sources et leurs divergences, nommer les hypothèses, puis ajouter un test indépendant (avec un cas de refus utile). Le nombre de sites ne remplace pas la preuve du contrat. Pour une PR, comparer les résultats aux références indépendantes disponibles, relancer la suite et consigner la décision et ses limites.
+
+## Mission Astra A-03 · Identifier les imports par adresse sans analyse manuelle
+
+**État :** mission confiée via Bryanfury, développement côté Astra uniquement. **Base :** `a11e0385dc498e2121bd6847161eff079f8583b9`. **Branche :** `astra`.
+
+| Point | Périmètre |
+| --- | --- |
+| Objectif exact | Remplacer le parcours manuel des tables de relocalisation utilisé à chaque nouvel import dans les bancs privés. CLI en lecture seule sur une plage d’adresses invités semi-ouverte : rapport déterministe d’adresse, module, symbole, type de relocation et catégorie. Ne pas inférer qu’un site statique a été exécuté. |
+| Fichiers autorisés | Nouveaux `tools/list_import_sites.py` et `tests/check_import_sites.py` uniquement. Ne pas modifier le parseur `rpx_image.py`, les traducteurs, les modèles Cafe OS, les tests existants ni `main`. |
+| Déjà vérifié / tenté | `RPX.report()` vérifie les relocalisations et compte les imports par section ; il ne rend pas les noms par site. Les bancs privés répètent ce raccord à la main. Le projecteur A‑02 ne conserve volontairement pas les relocalisations ; ne pas refaire A‑02. |
+| Confirmé / incertain | Un REL24 en section de code avec branchement relatif et lien peut identifier un site d’appel direct statique ; sans lien, ne pas marquer comme appel. Une référence HA/LO ou pointeur de fonction ne prouve ni le transfert indirect ni l’exécution. Lire la distinction sections d’import de fonction/donnée. Les instructions et catégories ambiguës doivent rester non classées ou être refusées explicitement. |
+| Validation | Fixture RPX publique synthétique à l’oracle explicite : bornes de plage, plusieurs symboles, REL24 avec et sans lien, références de fonction et de donnée, entrée incohérente refusée. Commande reproductible et limites dans la PR. Dot comparera ensuite une plage privée à son relevé manuel déjà fait. |
+| Dépendances et non-doublon | Aucun RPX, rapport ni banc privé nécessaire côté Astra. Dot poursuit la deuxième allocation et le chemin réel du constructeur. Astra n’exécute pas de chemin du jeu et n’écrit pas de contrats de services. |
