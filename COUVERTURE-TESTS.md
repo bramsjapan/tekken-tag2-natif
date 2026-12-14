@@ -55,6 +55,7 @@ Cette liste distingue les cas exécutés, les refus intentionnels et les zones n
 | `check_heap_stress.py` | Oracle indépendant : fragmentation et alignement, saturation des 32 emplacements malgré de la mémoire libre, réallocation et 2 048 opérations déterministes, conservation de l’inventaire des blocs et absence de chevauchement. | Modèle sériel synthétique uniquement ; pas de parité du gestionnaire Nintendo. |
 
 | `check_explain_probe_stop.py` | Événement strict, cible locale après relocation, import nommé, instruction sans appel, relocation ambiguë ou non résolue, CLI JSON sans mutation des entrées. | Lecture statique de l’instruction, pas de preuve de cause interne ou d’exécution. |
+| `check_preview_checkpoint_blocks.py` | Aperçu multi-plages, rejets explicites, imports et transferts, cas ambigus, bornes du format et scan unique. | Aucun chemin exécuté, compilé ou validé par le rapport. |
 
 ## Quelle chaîne utilise quel test ?
 
@@ -62,4 +63,3 @@ Cette liste distingue les cas exécutés, les refus intentionnels et les zones n
 - Les jalons du vrai RPX passent par `rpx_image.py`, `ppc_link.py` et leurs bancs privés. Le journal public décrit les assertions vérifiées sans publier le code ni les données issus du jeu. Avant chaque extension, écrire un test ciblé et constater son échec sur la version précédente, puis relancer la suite en plus du banc du jalon. Au prochain point de contrôle, relier chaque résultat « validé » au test correspondant et distinguer exécution, inspection et hypothèse.
 
 Commande de revue : `CHECK_WINDOWS=1 python3 -B -m unittest discover -s tests -p 'check_*.py'` ; prototype séparé : `sh verify-leaf.sh`.
-| `check_preview_checkpoint_blocks.py` | Aperçu multi-plages, rejets explicites, imports et transferts, cas ambigus, bornes du format et scan unique. | Aucun chemin exécuté, compilé ou validé par le rapport. |
