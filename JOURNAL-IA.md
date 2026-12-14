@@ -1,5 +1,23 @@
 # Journal de sessions — Tekken Tag Tournament 2 natif
 
+## 2026-12-14 — B-06 : aperçu statique relu et mesuré
+
+**Ce qui a été fait :**
+- Relu et fusionné la [PR Atlas #14](https://github.com/bramsjapan/tekken-tag2-natif/pull/14), commit `e51e56b`. L’outil donne un aperçu statique sur 1 à 8 plages sélectionnées, sans produire de recette ni lancer de code.
+
+**Décisions techniques prises et pourquoi :**
+- Comparer à l’inventaire par plage (relocations, désassemblage LLVM et refus explicites du traducteur), pas au nombre de lignes. Conserver la séparation entre dépendance, rejet d’opcode et site indéterminé.
+
+**Tests ajoutés/modifiés et ce qu'ils couvrent précisément :**
+- Dix tests ciblés, suite de 147 tests sous Linux sans saut, `verify-leaf.sh` et `verify.sh --windows` réussis. Sur RPX privé, le vrai `memset` sans lien est une dépendance ; `lbzu` est rejetée avec le traducteur d’avant B‑05 et ne l’est plus après.
+- Trois plages incluant l’affectation qui suit le jalon 41 : mêmes 11 dépendances et même absence de rejet que l’inventaire indépendant. Deux mesures alternées : 11,50 et 10,76 s contre 2,40 et 2,37 s, moyenne 11,13 → 2,39 s (4,66× sur ce relevé).
+
+**Limites connues / pas encore gérées :**
+- Mesure de collecte locale, ni gain global ni preuve d’un chemin exécuté. Les fenêtres supplémentaires ne montrent pas d’opcode explicitement rejeté ; elles indiquent des appels et sauts à examiner. Aucun nouveau jalon de démarrage.
+
+**Prochaine étape prévue :**
+- Dot utilise l’aperçu pour préparer l’affectation du jalon 41. Pas de nouvelle mission opcode pour Atlas sans rejet corroboré sur une plage utile.
+
 ## 2026-12-14 — Cadrage B-06 : anticiper les obstacles statiques
 
 **Ce qui a été fait :**

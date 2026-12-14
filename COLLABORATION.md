@@ -4,7 +4,7 @@ Mise à jour : 14 décembre 2026. **Dot pilote le développement sur `main`. Ast
 
 ## Situation actuelle — Jalon 41
 
-Dot poursuit le chemin de démarrage sur `main` : la chaîne courte est initialisée et la longueur de sa source est mesurée sous verrou. L’affectation et la publication restent à faire. B‑05 est intégrée ; Atlas reprend temporairement le soutien d’outillage sur `atlas`, avec B‑06 sur l’anticipation des obstacles statiques. Astra reste en réserve sur `astra`. Dot garde les bancs privés, la revue finale et les fusions.
+Dot poursuit le chemin de démarrage sur `main` : la chaîne courte est initialisée et la longueur de sa source est mesurée sous verrou. L’affectation et la publication restent à faire. B‑05 est intégrée ; Atlas reprend temporairement le soutien d’outillage sur `atlas`, ; B‑06 est intégrée et aucune nouvelle mission n’est ouverte. Astra reste en réserve sur `astra`. Dot garde les bancs privés, la revue finale et les fusions.
 
 ## Historique — Démarrage sans fenêtre (jalon 30)
 
@@ -207,7 +207,7 @@ Ne pas publier d’artefacts provenant du jeu. Avant de coder, réutiliser les o
 
 ## Mission Atlas B-06 · Aperçu statique des obstacles
 
-**État :** périmètre transmis à Bryanfury. **Base :** `21116ab9de3739004e2009bc572ccd597163bffe`. **Branche :** `atlas`.
+**État :** [PR #14](https://github.com/bramsjapan/tekken-tag2-natif/pull/14) intégrée après relecture de `e51e56b`, validation Linux complète et comparaison sur le RPX privé. **Base :** `21116ab9de3739004e2009bc572ccd597163bffe`. **Branche :** `atlas`.
 
 - Ajouter `tools/preview_checkpoint_blocks.py` et `tests/check_preview_checkpoint_blocks.py`. Entrée RPX local et 1 à 8 plages .text décidées par Dot, alignées et non superposées, 16 Kio cumulés maximum. Sortie JSON par adresse.
 - Réutiliser le scan A‑07, le parseur, les classifications A‑03/A‑09 et le traducteur. Distinguer rejet de traduction établi, transfert à examiner et cas indéterminé. Ne rien inférer sur le chemin exécuté. Pas de nouveau décodeur, de recette, de compilation, de relance ou de modification de permissions.
