@@ -1,5 +1,25 @@
 # Journal de sessions — Tekken Tag Tournament 2 natif
 
+## 2026-12-14 — Vérification d’Astra et raccordement du mutex au banc
+
+**Ce qui a été fait :**
+- Relu et intégré la [note Astra A‑01](docs/astra/osinitmutex.md) du commit `1c5012d`. Les sources épinglées WUT, decaf et Cemu corroborent une structure de 44 octets et sept mots initiaux communs. La file commence vide et son champ parent doit contenir l’adresse invitée du mutex.
+- Branché la vraie instruction d’appel du chemin du constructeur vers un modèle borné, puis poursuivi sur le même état jusqu’à l’allocation suivante de 1 Mio. Les deux allocations encore actives et les métadonnées du jeu sont vérifiées.
+
+**Décisions techniques prises et pourquoi :**
+- Initialiser uniquement les sept mots corroborés. Le modèle laisse `0x08`, `0x18`, `0x24` et `0x28` intacts : c’est un choix conservateur du banc, pas une affirmation sur Nintendo. Aucun retour de succès invité n’est écrit pour une fonction `void`. Vérifier toute la zone avant d’écrire, et ne modéliser ni acquisition ni ordonnanceur.
+- Intégrer la note documentaire seule de la branche Astra, sans écrire sur cette branche et sans importer de runtime tiers.
+
+**Tests ajoutés/modifiés et ce qu’ils couvrent précisément :**
+- Avant l’implémentation, test synthétique en échec ; ensuite vérification des sept mots gros-boutistes, du parent, des deux motifs sentinelles, des champs inconnus préservés, d’une zone exacte et du refus atomique si elle est trop courte, mal alignée ou en lecture seule.
+- Banc privé Linux x86‑64 : mêmes étapes vérifiées avec deux motifs différents dans les quatre mots non établis. La suite testée atteint le même point avec les mêmes résultats attendus. Les précédents tests négatifs sur la libération du verrou et l’épuisement du premier tas passent toujours.
+
+**Limites connues / pas encore gérées :**
+- Pas de preuve des quatre valeurs finales sur Wii U ; les deux motifs contrôlés ne prouvent pas l’absence de dépendance dans le reste du jeu. Raccords explicites du banc encore présents. Le troisième constructeur n’a pas rendu la main via la boucle réelle.
+
+**Prochaine étape prévue :**
+- Finir de vérifier le suffixe après l’allocation de 1 Mio et identifier son prochain vrai retour ou sa prochaine dépendance.
+
 ## 2026-12-14 — Mission Astra cadrée, allocation suivante vérifiée en parallèle
 
 **Ce qui a été fait :**

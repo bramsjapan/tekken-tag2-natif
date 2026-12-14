@@ -20,3 +20,5 @@ Mise à jour à chaque résultat vérifié ; journal et commandes de reproductio
 - **Mémoire :** le modèle actuel vérifie des régions bornées. Définir les droits et la résolution d’adresses à l’échelle des pages, puis éprouver accès aux frontières et piles.
 - **Flottants :** tester représentation, arrondis, NaN, zéros signés et sauvegarde des registres du PPC avant de se fier au calcul flottant x86‑64. Pas encore implémenté.
 - **Cafe OS :** identifier les imports réellement atteints ; définir leurs contrats (notamment threads, temps et fichiers). Les sondes actuelles ne remplacent pas ces services. Sur l’étape graphique, commencer par un rendu minimal correctement comparé avant de promettre le menu.
+
+**Dernière reprise :** le modèle d’OSInitMutex est désormais branché au banc à raccords explicites. Le suffixe après l’allocation de 1 Mio reste à fermer avant un retour du troisième constructeur.

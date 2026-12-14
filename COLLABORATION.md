@@ -2,23 +2,23 @@
 
 Mise à jour : 14 décembre 2026. **Dot pilote le développement sur `main`. Astra intervient exclusivement sur `astra`.**
 
-## Jalon actuel — Démarrage sans fenêtre (jalon 27)
+## Jalon actuel — Démarrage sans fenêtre (jalon 28)
 
-La boucle originale exécute ses deux premiers constructeurs sur le banc Linux x86‑64. Elle entre dans le troisième et enregistre ses deux premiers objets. Le premier nouveau trampoline mène à un chemin qui appelle `coreinit::__ghsLock`, identifié par la relocation et vérifié jusqu’au point d’appel, sans exécuter le verrou. Le quatrième constructeur fonctionne séparément, pas encore dans la boucle. Les deux fragments entre acquisition et libération ont été vérifiés isolément : chacun met à jour son propre compteur. Un modèle sériel d’acquisition et de libération passe sur les relais isolés, sans exécuter le verrou Nintendo ni brancher le modèle à la boucle. Le premier chemin du troisième constructeur conserve un même état dans le banc et rejette une libération omise. Les raccords entre fragments restent explicites. Le chemin froid atteint maintenant l’interface du tas Wii U ; la vraie boucle locale initialise quatre objets vérifiés, puis le banc atteint OSInitMutex sans l’exécuter. Un banc distinct qui commence après l’appel valide une allocation de 1 Mio avec alignement 64 ; il ne valide pas le mutex. Aucun démarrage complet ni résultat sous Windows n’est validé. Voir [le journal](JOURNAL-IA.md), [les preuves](PROGRESS.md) et [la feuille de route](ROADMAP.md).
+La boucle originale exécute ses deux premiers constructeurs sur le banc Linux x86‑64. Elle entre dans le troisième et enregistre ses deux premiers objets. Le premier nouveau trampoline mène à un chemin qui appelle `coreinit::__ghsLock`, identifié par la relocation et vérifié jusqu’au point d’appel, sans exécuter le verrou. Le quatrième constructeur fonctionne séparément, pas encore dans la boucle. Les deux fragments entre acquisition et libération ont été vérifiés isolément : chacun met à jour son propre compteur. Un modèle sériel d’acquisition et de libération passe sur les relais isolés, sans exécuter le verrou Nintendo ni brancher le modèle à la boucle. Le premier chemin du troisième constructeur conserve un même état dans le banc et rejette une libération omise. Les raccords entre fragments restent explicites. Le chemin froid atteint maintenant l’interface du tas Wii U ; la vraie boucle locale initialise quatre objets vérifiés, puis le banc atteint OSInitMutex sans l’exécuter. Le modèle du mutex est maintenant branché dans le banc et le même état atteint l’allocation suivante de 1 Mio. Ce n’est pas une validation Wii U. Aucun démarrage complet ni résultat sous Windows n’est validé. Voir [le journal](JOURNAL-IA.md), [les preuves](PROGRESS.md) et [la feuille de route](ROADMAP.md).
 
 ## Répartition
 
 | Responsable | Tâche | État |
 | --- | --- | --- |
-| Dot | Poursuivre les branches du suffixe après le mutex. L’allocation de 1 Mio et ses écritures sont vérifiées dans un banc séparé, sans simuler le verrou. | En cours |
-| Astra | Relecture documentaire proposée sur `OSInitMutex` : disposition d’`OSMutex`, champs initialisés, file d’attente, et test synthétique pertinent. Ne pas tracer le constructeur ni implémenter sur main. | Nouvelle relecture proposée. La précédente recherche GHS est résumée dans le journal ; elle ne prouve pas le contrat Nintendo. |
+| Dot | Fermer le suffixe qui suit l’allocation de 1 Mio, déjà atteinte avec le modèle du mutex. | En cours |
+| Astra | Relecture documentaire proposée sur `OSInitMutex` : disposition d’`OSMutex`, champs initialisés, file d’attente, et test synthétique pertinent. Ne pas tracer le constructeur ni implémenter sur main. | Terminée, vérifiée et intégrée : [note A‑01](docs/astra/osinitmutex.md), commit Astra `1c5012d`. |
 | Dot | Le modèle sériel est vérifié sur des relais isolés. Continuer après le nouveau garde et faire rendre la main au troisième avant d’intégrer le quatrième à la vraie boucle. | Ensuite |
 
-**Blocage actuel :** le contrat d’OSInitMutex reste à vérifier. Le verrou GHS sériel est vérifié sur fragments raccordés, sans parité Wii U établie ni retour complet. [Le code source de decaf](https://github.com/decaf-emu/decaf-emu/blob/master/src/libdecaf/src/cafe/libraries/coreinit/coreinit_ghs.cpp) utilise un verrou global sans paramètre ; observer r3 = 2 à cet endroit ne prouve pas qu’il s’agit d’un argument. L’absence de preuve ne doit pas être compensée par un faux succès.
+**Blocage actuel :** la suite du chemin après le mutex reste à traduire ; les quatre mots divergents sont encore incertains sur Wii U. Le verrou GHS sériel est vérifié sur fragments raccordés, sans parité Wii U établie ni retour complet. [Le code source de decaf](https://github.com/decaf-emu/decaf-emu/blob/master/src/libdecaf/src/cafe/libraries/coreinit/coreinit_ghs.cpp) utilise un verrou global sans paramètre ; observer r3 = 2 à cet endroit ne prouve pas qu’il s’agit d’un argument. L’absence de preuve ne doit pas être compensée par un faux succès.
 
 ## Mission Astra A-01 · Contrat d’`OSInitMutex`
 
-**État :** prête; Bryanfury transmet la demande. **Base :** `0b9b96c7b065658564907b2a0f56c2bb6130113f` (jalon 26), ou une branche descendante qui contient ce commit. **Branche :** `astra` uniquement.
+**État :** terminée, note relue et intégrée depuis `1c5012d`. **Base :** `0b9b96c7b065658564907b2a0f56c2bb6130113f` (jalon 26), ou une branche descendante qui contient ce commit. **Branche :** `astra` uniquement.
 
 | Point | Périmètre |
 | --- | --- |
