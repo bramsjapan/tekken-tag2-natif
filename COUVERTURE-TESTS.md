@@ -36,6 +36,8 @@ Cette liste distingue les cas exécutés, les refus intentionnels et les zones n
 
 | `check_lbz.py` | Lecture exacte non alignée, extension par zéro, refus d’une destination mémoire non lisible sans modifier le registre de sortie ni les indicateurs. | Forme sans mise à jour seulement ; pas de parité matérielle des exceptions. |
 
+| `check_run_native_probe.py` | Plan multi-blocs synthétique : contrôles des doublons, refus avant compilation ou exécution, test natif réussi et code de retour non nul mesuré sur Linux. | Le harnais doit être de confiance. La comparaison fonctionnelle sur un vrai banc reste privée et séparée. |
+
 ## Quelle chaîne utilise quel test ?
 
 - `translate.py` est le prototype autonome pour petits blocs linéaires. `verify-leaf.sh` exécute une addition signée immédiate avec débordement sur 32 bits et vérifie les autres registres. Cela **ne valide pas** les fonctions du RPX ni les deux autres instructions reconnues par ce script.

@@ -103,7 +103,7 @@ Ne pas publier d’artefacts provenant du jeu. Avant de coder, réutiliser les o
 
 ## Mission Astra A-06 · Assembler et tester un banc Linux multi-blocs
 
-**État :** mission confiée via Bryanfury. **Base :** `1cd11c52658857893b05fb3afdca978726f8d8fd`. **Branche :** `astra`.
+**État :** [PR #5](https://github.com/bramsjapan/tekken-tag2-natif/pull/5) intégrée après relecture de `319ae42`, onze tests ciblés sans saut et comparaison au montage natif manuel du jalon 37. **Base :** `1cd11c52658857893b05fb3afdca978726f8d8fd`. **Branche :** `astra`.
 
 | Point | Périmètre |
 | --- | --- |

@@ -271,3 +271,7 @@ Le banc privé lit un marqueur froid de l’objet, passe le wrapper d’allocati
 ### Jalon 37 : publication externe vérifiée
 
 Le banc enregistre la petite allocation dans le vrai receveur d’amont, suit l’appel de finalisation et le saut vers l’épilogue, puis vérifie la pile, LR et les registres au retour vers son appelant. Le point d’arrêt reste sur le vrai chemin du troisième constructeur, qui n’est pas terminé. Les hypothèses du tas et des raccords du banc isolé sont inchangées.
+
+### Outillage A-06 : plan Linux vérifié sur le banc du jalon 37
+
+`python3 -B tools/run_native_probe.py RPX_PRIVÉ PLAN_PRIVÉ` remplace le montage de plusieurs blocs à partir de recettes A‑04. Première comparaison sur le banc du jalon 37 : deux sorties C identiques à leur référence et mêmes assertions et résultats du banc manuel. Les deux tests natifs d’Astra ont été exécutés. Ce résultat valide l’outillage, pas un nouveau jalon de démarrage.

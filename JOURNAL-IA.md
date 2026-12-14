@@ -1,5 +1,24 @@
 # Journal de sessions — Tekken Tag Tournament 2 natif
 
+## 2026-12-14 — A-06 : le lanceur Linux reproduit le banc manuel
+
+**Ce qui a été fait :**
+- Relu et intégré la [PR d’Astra](https://github.com/bramsjapan/tekken-tag2-natif/pull/5). Sur le banc réel du jalon 37, la recette du bloc de reprise est restée identique ; un deuxième bloc de finalisation a été décrit par sa plage exacte. Chacune des deux sorties C est identique à sa référence. Le même harnais et ses assertions ont été conservés, avec un adaptateur local pour les arguments historiques et les blocs générés qui ne sont pas encore dans le plan.
+
+**Décisions techniques prises et pourquoi :**
+- Utiliser A‑06 pour assembler les prochains blocs quand ils passent A‑04 sans perdre de contrôle. Migrer les autres blocs progressivement plutôt que remplacer les assertions ou accessoires établis.
+- Le plan ne peut pas fournir une commande ou un exécutable. Le harnais reste du code natif de confiance, pas du code isolé par le lanceur.
+
+**Tests ajoutés/modifiés et ce qu'ils couvrent précisément :**
+- Les onze tests ciblés passent sans saut, dont `test_two_blocks_real_cli` (compilation et exécution effectives) et `test_nonzero_harness` (retour réel non nul constaté). La suite complète de 95 tests passe.
+- Assemblage manuel et A‑06 : sorties fonctionnelles identiques, y compris le cas négatif de libération omise. Les trois étapes du lanceur (génération, compilation, exécution) aboutissent.
+
+**Limites connues / pas encore gérées :**
+- Pas une nouvelle avancée du démarrage : le jalon 37 est reproduit. Le premier plan réel ne remplace que deux générations ; les autres morceaux et les données restent en privé. Pas d’exécution sous Windows.
+
+**Prochaine étape prévue :**
+- Reprendre chez l’appelant du jalon 37, en utilisant A‑04 et A‑06 pour les nouveaux blocs qui rentrent dans leur périmètre.
+
 ## 2026-12-14 — Jalon 37 : le résultat est enregistré dans le receveur externe
 
 **Ce qui a été fait :**
