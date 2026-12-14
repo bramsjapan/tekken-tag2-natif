@@ -116,3 +116,16 @@ Ne pas publier d’artefacts provenant du jeu. Avant de coder, réutiliser les o
 **Jalon 36 · Côté Dot :** la petite allocation du mode froid et les retours du cadre externe sont vérifiés ; le retour du troisième constructeur à la boucle reste à faire.
 
 **Jalon 37 · Côté Dot :** publication dans le receveur externe et restauration du cadre vérifiées. Suite chez l’appelant d’amont ; Astra n’a pas à retracer ce parcours et garde A‑06.
+
+## Mission Astra A-07 · Mutualiser l’analyse des relocalisations par lot
+
+**État :** mission confiée via Bryanfury. **Base :** `0912fa07df4c9f71cb09b8e383361a41cf7da62b`. **Branche :** `astra`.
+
+| Point | Périmètre |
+| --- | --- |
+| Objectif exact | Réduire les parcours répétés de la table des relocalisations entre les recettes d’un même appel A‑06 en réutilisant leur analyse validée en mémoire. Ne pas créer de cache ou d’index persistant. |
+| Mesure et tentatives | Banc privé du jalon 37, deux recettes, deux exécutions : génération 8,22/8,41 s, compilation 2,18/2,27 s, exécution < 4 ms. Les quatre appels à `RPX.report()` coûtent 6,35/6,41 s, inclus dans la génération. |
+| Fichiers autorisés | `rpx_image.py`, outils A‑03/A‑04/A‑06 si nécessaire, et nouveau test synthétique de traitement par lot. Ne pas modifier le traducteur, les modèles Cafe OS, les bancs privés ni `main`. |
+| Contrats à préserver | Validation structurelle complète, mêmes noms et cibles, contrôles d’alignement et d’intersection par plage même en cas de recouvrement, rejet des relocalisations non justifiées. Pas de compilation si un bloc du lot est invalide. Conserver le mode unitaire fonctionnel comme référence. |
+| Validation | Comparer chaque C généré et chaque cas de refus au traitement unitaire sur une fixture indépendante : deux plages disjointes, deux plages qui se chevauchent, relocation qui traverse une borne. Consigner le nombre de scans avant/après, la commande et les limites dans une seule PR. |
+| Dépendances et non-doublon | Aucun RPX ou banc privé requis côté Astra. Dot trace le démarrage et mesurera le gain réel sur le même banc avec les mêmes assertions avant fusion. |

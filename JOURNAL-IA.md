@@ -1,5 +1,22 @@
 # Journal de sessions — Tekken Tag Tournament 2 natif
 
+## 2026-12-14 — Mesure des trois étapes du lanceur multi-blocs
+
+**Ce qui a été fait :**
+- Chronométré deux passages réussis sur le même banc privé du jalon 37 via A‑06 : génération 8,22 / 8,41 s, compilation 2,18 / 2,27 s, exécution 0,0020 / 0,0036 s. Sur les deux recettes générées, quatre appels à `RPX.report()` prennent 6,35 / 6,41 s au total ; ces temps sont inclus dans la génération.
+
+**Décisions techniques prises et pourquoi :**
+- Priorité : réutiliser l’analyse validée en mémoire par lot. La génération prend environ 79 % du temps machine mesuré. Ne pas introduire d’index persistant ni toucher au compilateur natif sur la base de cette mesure.
+
+**Tests ajoutés/modifiés et ce qu'ils couvrent précisément :**
+- Instrumentation de mesure dans un script privé, sans changement du lanceur ni des assertions du jalon 37. Les scénarios positif et négatif ont été vérifiés aux deux passages.
+
+**Limites connues / pas encore gérées :**
+- Mesure sur un banc et deux recettes, pas chronométrage du temps humain ni accélération globale du portage. La réduction réelle reste à vérifier après implémentation.
+
+**Prochaine étape prévue :**
+- Astra prend l’analyse en lot (A‑07). Dot continue le chemin principal et vérifiera le gain sur le même banc, avec égalité du C et des vérifications.
+
 ## 2026-12-14 — A-06 : le lanceur Linux reproduit le banc manuel
 
 **Ce qui a été fait :**

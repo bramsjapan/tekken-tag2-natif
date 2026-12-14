@@ -275,3 +275,7 @@ Le banc enregistre la petite allocation dans le vrai receveur d’amont, suit l�
 ### Outillage A-06 : plan Linux vérifié sur le banc du jalon 37
 
 `python3 -B tools/run_native_probe.py RPX_PRIVÉ PLAN_PRIVÉ` remplace le montage de plusieurs blocs à partir de recettes A‑04. Première comparaison sur le banc du jalon 37 : deux sorties C identiques à leur référence et mêmes assertions et résultats du banc manuel. Les deux tests natifs d’Astra ont été exécutés. Ce résultat valide l’outillage, pas un nouveau jalon de démarrage.
+
+### Profil du lanceur multi-blocs (jalon 37)
+
+Génération 8,22–8,41 s, compilation 2,18–2,27 s, exécution < 4 ms sur deux essais du même banc. Les quatre passages dans `RPX.report()` représentent environ 6,4 s, inclus dans la génération. A‑07 cible les scans redondants en mémoire, sans index persistant ; ce profil ne mesure pas l’avancement du portage.
