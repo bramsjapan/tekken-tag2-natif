@@ -44,6 +44,17 @@ class Symbol:
     other: int
     section: int
 
+@dataclass(frozen=True)
+class RelocationSite:
+    address: int
+    section: int  # RELA section index, not its target
+    info: int
+    addend: int
+    width: int
+    label: str
+    value: int
+
+
 class RPX:
     def __init__(self, raw: bytes):
         self.raw = raw
@@ -143,7 +154,43 @@ class RPX:
             return "out_of_range"
         return "local"
 
-    def report(self, apply_local=False, ranges=None):
+    def relocation_batch(self, ranges):
+        """Scan once. Each selection independently checks its original bounds."""
+        spans = list(ranges)
+        if not spans or any(not 0 <= a < b <= U32 + 1 for a, b in spans):
+            raise ValueError("invalid batch relocation ranges")
+
+        # Keep only relevant 4 KiB address buckets. The supported 2/4-byte
+        # writes are naturally aligned, so no write can straddle two buckets.
+        def buckets(start, end):
+            return range(start >> 12, ((end - 1) >> 12) + 1)
+
+        pages = {n: [] for a, b in spans for n in buckets(a, b)}
+        self.report(_pages=pages)
+
+        def select(start, end):
+            claimed = set()
+            selected = []
+            for n in buckets(start, end):
+                for row in pages[n]:
+                    addr = row.address
+                    stop = addr + row.width
+                    if stop <= start or addr >= end:
+                        continue
+                    if addr < start:
+                        raise ValueError("relocation crosses selected function start")
+                    if stop > end:
+                        raise ValueError("relocation crosses selected function end")
+                    for half in range(addr, stop, 2):
+                        if half in claimed:
+                            raise ValueError(f"overlapping relocations near {addr:#x}")
+                        claimed.add(half)
+                    selected.append(row)
+            return selected
+
+        return (select(a, b) for a, b in spans)
+
+    def report(self, apply_local=False, ranges=None, *, _pages=None):
         if ranges is not None and not apply_local:
             raise ValueError("selected ranges require relocation")
         spans=sorted(ranges or ())
@@ -214,6 +261,10 @@ class RPX:
                     record=(self.symbol_class(sym),sym.value,sym.section)
                     classes[key]=record
                 label,value,symbol_section=record
+                if _pages is not None:
+                    bucket = _pages.get(address >> 12)
+                    if bucket is not None:
+                        bucket.append(RelocationSite(address, i, info, addend, w, label, value))
                 by_type[kind]+=1
                 by_class[label]+=1
                 if label=="import":

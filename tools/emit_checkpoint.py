@@ -18,9 +18,9 @@ import tempfile
 
 if __package__ in (None, ""):
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from ppc_link import REL24, U32, emit_sparse_functions
+from ppc_link import REL24, U32, Reloc, apply_relocations, emit_sparse_functions
 from rpx_image import ALLOC, MAX_RPX, PROGBITS, RELA, RPX
-from tools.list_import_sites import EXECINSTR, list_import_sites
+from tools.list_import_sites import EXECINSTR, import_site, list_import_sites
 
 MAX_RECIPE = 4 * 1024 * 1024
 RESERVED = set("""
@@ -104,9 +104,7 @@ def validate(spec):
     return start, end, stops, skips, calls
 
 
-def emit_checkpoint(raw, spec):
-    start, end, stops, skips, calls = validate(spec)
-    image = RPX(raw)
+def _text_range(image, start, end):
     ti = image.index(".text")
     text = image.sections[ti]
     flags = ALLOC | EXECINSTR
@@ -122,16 +120,20 @@ def emit_checkpoint(raw, spec):
             if size and section.address + size > start:
                 raise ValueError("ambiguous section mapping")
 
+    return ti, base, limit
+
+
+def emit_checkpoint(raw, spec):
+    """Single-recipe reference path, independent of the batch selection."""
+    validated = validate(spec)
+    start, end, _, _, calls = validated
+    image = RPX(raw)
+    region = _text_range(image, start, end)
+    ti = region[0]
     # A-03 calls report() internally. Run the selected pass last so its
     # selected_unresolved list cannot be cleared by a later inventory pass.
     imports = {int(row["address"], 16): row for row in list_import_sites(image, start, end)}
     _, patched = image.report(apply_local=True, ranges=[(start, end)])
-    for pc, reason in image.selected_unresolved:
-        row = imports.get(pc)
-        if (reason != "import" or not row or row["category"] != "static_direct_call"
-                or pc not in calls):
-            raise ValueError(f"unjustified relocation at {pc:#x} ({reason})")
-
     # A resolved data relocation must not manufacture a plausible bl target.
     if calls:
         for i, section in enumerate(image.sections):
@@ -142,7 +144,56 @@ def emit_checkpoint(raw, spec):
                     raise ValueError(f"non-REL24 relocation in call at {site:#x}")
 
     original = image.section_data(ti)
+    base = region[1]
     block = patched.get(".text", original)[start - base:end - base]
+    return _emit(image, spec, validated, region, block, imports, image.selected_unresolved)
+
+
+def emit_batch(raw, specs):
+    """Yield one C source per recipe. Share bytes, never per-recipe permissions."""
+    specs = list(specs)
+    if len(specs) == 1:
+        yield emit_checkpoint(raw, specs[0])
+        return
+    image = RPX(raw)
+    checked = [validate(spec) for spec in specs]
+    ranges = [(item[0], item[1]) for item in checked]
+    regions = [_text_range(image, start, end) for start, end in ranges]
+    selections = image.relocation_batch(ranges)
+    for spec, validated, region, records in zip(specs, checked, regions, selections):
+        start, end, _, _, calls = validated
+        ti, base, _ = region
+        relocs = []
+        imports = {}
+        unresolved = []
+        for record in records:
+            site = record.address
+            if (site & ~3) in calls and (record.info & 255) != REL24:
+                raise ValueError(f"non-REL24 relocation in call at {site:#x}")
+            if record.label in ("local", "absolute"):
+                relocs.append(Reloc(site - start, record.info & 255, record.value, record.addend))
+                continue
+            unresolved.append((site, record.label))
+            row = import_site(image, record.section, site, record.info, record.addend)
+            if row is not None:
+                imports[site] = row
+        # Rebase offsets, not guest addresses. Patch a fresh slice for this
+        # recipe only, even when another block includes the same instruction.
+        original = image.section_data(ti)[start - base:end - base]
+        block = apply_relocations(original, start, relocs)
+        yield _emit(image, spec, validated, region, block, imports, unresolved)
+
+
+def _emit(image, spec, validated, region, block, imports, unresolved):
+    start, end, stops, skips, calls = validated
+    ti, base, limit = region
+    for pc, reason in unresolved:
+        row = imports.get(pc)
+        if (reason != "import" or not row or row["category"] != "static_direct_call"
+                or pc not in calls):
+            raise ValueError(f"unjustified relocation at {pc:#x} ({reason})")
+
+    original = image.section_data(ti)
     hooks = {}
     for pc, (slot, target) in calls.items():
         word, = struct.unpack_from(">I", block, pc - start)

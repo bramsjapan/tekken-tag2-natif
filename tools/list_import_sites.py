@@ -40,6 +40,24 @@ def category(image, target_id, address, kind, function, addend):
     return "static_direct_call" if word & 1 else "branch_without_link"
 
 
+def import_site(image, section, address, info, addend):
+    """Describe one RELA entry after RPX.report has validated its indices."""
+    rela = image.sections[section]
+    table = image.sections[rela.link]
+    symbols = image.section_data(rela.link)
+    symbol = Symbol(*struct.unpack_from(">IIIBBH", symbols, (info >> 8) * 16))
+    label = image.symbol_class(symbol)
+    if label in ("unsupported", "out_of_range"):
+        raise ValueError(f"inconsistent symbol at {address:#x}")
+    if label != "import":
+        return None
+    module, name, function = import_name(image, table, symbol)
+    kind = info & 255
+    return {"address": f"0x{address:08x}", "module": module, "symbol": name,
+            "type": TYPES[kind], "addend": addend,
+            "category": category(image, rela.info, address, kind, function, addend)}
+
+
 def list_import_sites(image, start, end):
     """Return one row per selected import. HA/LO addresses are halfword sites."""
     if not 0 <= start < end <= U32 + 1:
@@ -52,8 +70,6 @@ def list_import_sites(image, start, end):
     for i, rela in enumerate(image.sections):
         if rela.kind != RELA:
             continue
-        table = image.sections[rela.link]
-        symbols = image.section_data(rela.link)
         for address, info, addend in struct.iter_unpack(">IIi", image.section_data(i)):
             kind = info & 255
             width = 2 if kind in (ADDR16_LO, ADDR16_HA) else 4
@@ -66,16 +82,9 @@ def list_import_sites(image, start, end):
                 claimed.add(half)
             if address < start:
                 continue
-            symbol = Symbol(*struct.unpack_from(">IIIBBH", symbols, (info >> 8) * 16))
-            label = image.symbol_class(symbol)
-            if label in ("unsupported", "out_of_range"):
-                raise ValueError(f"inconsistent symbol at {address:#x}")
-            if label != "import":
-                continue
-            module, name, function = import_name(image, table, symbol)
-            rows.append({"address": f"0x{address:08x}", "module": module, "symbol": name,
-                         "type": TYPES[kind], "addend": addend,
-                         "category": category(image, rela.info, address, kind, function, addend)})
+            row = import_site(image, i, address, info, addend)
+            if row is not None:
+                rows.append(row)
     return sorted(rows, key=lambda row: row["address"])
 
 

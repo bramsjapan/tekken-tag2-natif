@@ -73,6 +73,7 @@ def generate(rpx, plan_path, work):
     raw = checkpoint.read_limited(rpx, checkpoint.MAX_RPX)
     outputs = {harness.name}
     names = set()
+    specs = []
     sources = []
     for index, block in enumerate(blocks):
         if not isinstance(block, dict) or set(block) != {"recipe", "output"}:
@@ -86,17 +87,27 @@ def generate(rpx, plan_path, work):
         try:
             path = local_input(plan_path.parent, block["recipe"])
             spec = read_json(path, checkpoint.MAX_RECIPE)
-            source = checkpoint.emit_checkpoint(raw, spec)
+            checkpoint.validate(spec)
         except (OSError, ValueError, RecursionError) as exc:
             raise ValueError(f"block {index} ({output}): {exc}") from exc
         name = spec["name"]  # validated by A-04
         if name in names:
             raise ValueError(f"block {index}: duplicate function {name}")
         names.add(name)
-        dest = work / output
+        specs.append(spec)
+        sources.append(work / output)
+
+    # Exhaust every planned block before handing any sources to the compiler.
+    generated = checkpoint.emit_batch(raw, specs)
+    for index, dest in enumerate(sources):
+        try:
+            source = next(generated)
+        except StopIteration as exc:
+            raise ValueError("incomplete checkpoint batch") from exc
+        except (OSError, ValueError, RecursionError) as exc:
+            raise ValueError(f"batch through block {index} ({dest.name}): {exc}") from exc
         with dest.open("x", encoding="utf-8") as stream:
             stream.write(source)
-        sources.append(dest)
     return sources, harness
 
 
