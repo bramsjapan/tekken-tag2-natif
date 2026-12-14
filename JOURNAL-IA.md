@@ -1,5 +1,22 @@
 # Journal de sessions — Tekken Tag Tournament 2 natif
 
+## 2026-12-14 — B-04 : arrêt avant un import sans lien
+
+**Ce qui a été fait :**
+- Relu et fusionné la [PR Atlas #12](https://github.com/bramsjapan/tekken-tag2-natif/pull/12), commit `52bef54`. La recette du jalon 40 utilise désormais `tail_stops` au lieu du générateur manuel de ce fragment.
+
+**Décisions techniques prises et pourquoi :**
+- L’autorisation ne vaut que pour la recette qui la déclare. Une branche relative sans lien avec relocation REL24 d’addend nul et import exact peut servir de point d’arrêt, sans hook ni exécution de l’import.
+
+**Tests ajoutés/modifiés et ce qu'ils couvrent précisément :**
+- Sept tests ciblés et 133 tests Linux sans saut ; `verify-leaf.sh` et `verify.sh --windows` réussis. Sur le vrai site privé `coreinit::memset` : C identique au montage manuel et identique en lot, import absent ou erroné rejeté, banc du jalon 40 reproduit.
+
+**Limites connues / pas encore gérées :**
+- L’arrêt ne réalise pas le service Nintendo ; le pont borné du banc conserve le modèle précédent. Pas d’exécution Windows et pas de nouveau jalon de démarrage.
+
+**Prochaine étape prévue :**
+- Dot poursuit l’initialisation de l’objet et Atlas prépare la traduction testée de `lbzu` (B‑05), instruction de la prochaine boucle de lecture rencontrée statiquement.
+
 ## 2026-12-14 — B-03 : matrice des champs CR vérifiée
 
 **Ce qui a été fait :**
