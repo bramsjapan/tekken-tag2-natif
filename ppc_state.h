@@ -3,14 +3,46 @@
 typedef unsigned int u32;
 typedef unsigned char u8;
 _Static_assert(sizeof(u32) == 4 && (u8)256u == 0, "32-bit words and 8-bit bytes required");
+enum { PPC_READ=1u, PPC_WRITE=2u, PPC_MAX_REGIONS=32u };
 typedef struct {
-    u32 r[32], lr, cr, xer;
-    u8 *mem;
+    u8 *bytes;
+    u32 base, size, permissions;
+} PpcRegion;
+typedef struct {
+    u32 r[32], lr, cr, xer, ctr, loop_budget;
+    u8 *mem;  /* fallback for single-region test fixtures */
     u32 mem_base, mem_size;
+    const PpcRegion *regions;
+    u32 region_count;
 } State;
 
-static inline u8 *ppc_word(State *s, u32 addr) {
-    if (!s->mem || s->mem_size < 4u || (addr & 3u) ||
+static inline int ppc_valid_map(const State *s) {
+    if (s->region_count > PPC_MAX_REGIONS || (s->region_count && !s->regions)) return 0;
+    for (u32 i=0; i<s->region_count; ++i) {
+        const PpcRegion *r = s->regions+i;
+        if (!r->bytes || !r->size || r->size-1u > 0xffffffffu-r->base ||
+            !r->permissions || (r->permissions & ~(PPC_READ|PPC_WRITE))) return 0;
+        if (i) {
+            const PpcRegion *prev = r-1;
+            if (r->base < prev->base || r->base-prev->base < prev->size) return 0;
+        }
+    }
+    return 1;
+}
+static inline u8 *ppc_word(const State *s, u32 addr, u32 access) {
+    if (addr & 3u) return (u8 *)0;
+    if (s->region_count) {
+        for (u32 i=0; i<s->region_count; ++i) {
+            const PpcRegion *r=s->regions+i;
+            if (addr < r->base) break;
+            u32 off=addr-r->base;
+            if (off >= r->size) continue;
+            if (!(r->permissions & access) || r->size-off < 4u) return (u8 *)0;
+            return r->bytes+off;
+        }
+        return (u8 *)0;
+    }
+    if (!s->mem || s->mem_size < 4u ||
         s->mem_size - 1u > 0xffffffffu - s->mem_base || addr < s->mem_base)
         return (u8 *)0;
     u32 off = addr - s->mem_base;

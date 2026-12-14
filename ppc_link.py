@@ -65,19 +65,19 @@ def emit_calls(section: bytes, base: int, funcs: dict[int, int], entry: int) -> 
         insns = [w for w, in struct.iter_unpack(">I", section[start-base:prev_end-base])]
         if insns[-1] != BLR or BLR in insns[:-1]:
             raise ValueError("only a final BLR is supported")
-        # A forward local branch can target any instruction boundary, including the final BLR.
+        # A local branch can target any instruction boundary, including the final BLR.
         # Determine labels before emission; we do not emit a runtime dispatcher.
         local_branches={}
         for i,w in enumerate(insns[:-1]):
             op=w>>26
             if op==16 or (op==18 and not (w&1)):
-                if w&2 or (op==16 and (w&1 or ((w>>21)&31) not in (4,5,12,13))):
+                if w&2 or (op==16 and (w&1 or ((w>>21)&31) not in (4,5,12,13,16,17,18,19))):
                     raise ValueError("unsupported branch form")
                 sign,mask=(0x8000,0xfffc) if op==16 else (0x02000000,0x03fffffc)
                 disp=((w&mask)^sign)-sign
                 dest=i+disp//4
-                if not i<dest<len(insns):
-                    raise ValueError("branch target must be forward within this function")
+                if not 0<=dest<len(insns):
+                    raise ValueError("branch target must stay within this function")
                 local_branches[i]=dest
         labels=set(local_branches.values())
         lines, targets = ["  u32 expected = s->lr;"], set()
@@ -88,12 +88,24 @@ def emit_calls(section: bytes, base: int, funcs: dict[int, int], entry: int) -> 
             d, a = (w >> 21) & 31, (w >> 16) & 31
             if i in local_branches:
                 dest=local_branches[i]
+                transit = []
+                if dest<=i:
+                    transit += ["if (!s->loop_budget) return -2;", "--s->loop_budget;"]
+                transit.append(f"goto L_{dest};")
+                jump=" ".join(transit)
                 if w>>26==16:
-                    bit=31-((w>>16)&31)
-                    expected_bit=((w>>21)&8)>>3
-                    lines.append(f"  if (((s->cr >> {bit}) & 1u) == {expected_bit}u) goto L_{dest};")
+                    bo=(w>>21)&31
+                    if bo in (16,17,18,19):
+                        lines.append("  --s->ctr;")
+                        cond="==" if bo&2 else "!="
+                        condition=f"s->ctr {cond} 0u"
+                    else:
+                        bit=31-((w>>16)&31)
+                        expected_bit=(bo&8)>>3
+                        condition=f"((s->cr >> {bit}) & 1u) == {expected_bit}u"
+                    lines.append(f"  if ({condition}) {{ {jump} }}")
                 else:
-                    lines.append(f"  goto L_{dest};")
+                    lines.append(f"  {jump}")
             elif w>>26 in (10,11):
                 if w & 0x00600000:
                     raise ValueError("only 32-bit compare-immediate is supported")
@@ -117,11 +129,16 @@ def emit_calls(section: bytes, base: int, funcs: dict[int, int], entry: int) -> 
                     raise ValueError("call target is not a known function entry")
                 targets.add(target)
                 lines += [f"  s->lr = 0x{(pc+4)&U32:08x}u;",
-                          f"  if (f_{target:08x}(s)) return -1;"]
+                          f"  int status{i} = f_{target:08x}(s);",
+                          f"  if (status{i}) return status{i};"]
             elif (w & 0xfc1fffff) == 0x7c0802a6:
                 lines.append(f"  s->r[{d}] = s->lr;")
             elif (w & 0xfc1fffff) == 0x7c0803a6:
                 lines.append(f"  s->lr = s->r[{d}];")
+            elif (w & 0xfc1fffff) == 0x7c0902a6:
+                lines.append(f"  s->r[{d}] = s->ctr;")
+            elif (w & 0xfc1fffff) == 0x7c0903a6:
+                lines.append(f"  s->ctr = s->r[{d}];")
             elif w >> 26 in (32, 33, 36, 37):
                 op=w>>26
                 update=op in (33,37)
@@ -130,8 +147,9 @@ def emit_calls(section: bytes, base: int, funcs: dict[int, int], entry: int) -> 
                     raise ValueError("invalid base register for update-form memory instruction")
                 imm=((w&0xffff)^0x8000)-0x8000
                 src=f"s->r[{a}]" if a else "0u"
+                mode = "PPC_READ" if load else "PPC_WRITE"
                 lines += [f"  u32 addr{i} = {src} + (u32){imm};",
-                          f"  u8 *ptr{i} = ppc_word(s, addr{i});",
+                          f"  u8 *ptr{i} = ppc_word(s, addr{i}, {mode});",
                           f"  if (!ptr{i}) return -1;"]
                 if load:
                     lines.append(f"  s->r[{d}] = ppc_load_word(ptr{i});")
@@ -174,5 +192,5 @@ def emit_calls(section: bytes, base: int, funcs: dict[int, int], entry: int) -> 
     for addr in sorted(reachable):
         out += [f"static int f_{addr:08x}(State *s) {{", *bodies[addr], "}"]
     # A single exported entry; all other calls are direct C calls.
-    out += [f"int guest_calls(State *s) {{ return f_{entry:08x}(s); }}"]
+    out += [f"int guest_calls(State *s) {{ return s && ppc_valid_map(s) ? f_{entry:08x}(s) : -1; }}"]
     return "\n".join(out) + "\n"

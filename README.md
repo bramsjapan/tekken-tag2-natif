@@ -17,3 +17,5 @@ Aucun dump, RPX, contenu du jeu ni exécutable généré n’est versionné.
 `python3 -B tests/check_branches.py -v` couvre les comparaisons 32 bits et les choix conditionnels dans une fonction compilée en x86-64.
 
 `python3 -B tests/check_stack.py -v` couvre des cadres de pile imbriqués et les lectures/écritures big-endian dans une mémoire bornée.
+
+Voir [la feuille de route](ROADMAP.md) pour l’état des étapes. `python3 -B tests/check_loops_map.py -v` couvre les boucles et la séparation des zones mémoire.

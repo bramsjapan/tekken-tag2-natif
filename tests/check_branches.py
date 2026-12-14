@@ -56,7 +56,7 @@ int main(void) {
             subprocess.run([str(root/"check")],check=True)
 
     def test_invalid_branch_forms_fail_closed(self):
-        cases=[(bc(12,2,-4),BLR),(bc(12,2,16),BLR),(bc(16,2,4),BLR),
+        cases=[(bc(12,2,-4),BLR),(bc(12,2,16),BLR),(bc(8,2,4),BLR),
                (bc(12,2,4)|1,BLR),(bc(12,2,4)|2,BLR),(cmpi(3,1)|(1<<21),BLR)]
         for instr in cases:
             with self.subTest(instr=instr),self.assertRaises(ValueError):
