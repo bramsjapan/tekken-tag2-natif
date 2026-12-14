@@ -74,7 +74,7 @@ Ne pas publier d’artefacts provenant du jeu. Avant de coder, réutiliser les o
 
 ## Mission Astra A-04 · Générer un bloc vérifié à partir d’une recette
 
-**État :** mission confiée via Bryanfury. **Base :** `37e379e87d8c94db9c6d56d4e2024197d87984de`. **Branche :** `astra`.
+**État :** [PR #3](https://github.com/bramsjapan/tekken-tag2-natif/pull/3) intégrée après relecture de `25b5bf8`, comparaison octet pour octet sur un bloc réel, banc natif et refus d’un véritable import erroné vérifiés. **Base :** `37e379e87d8c94db9c6d56d4e2024197d87984de`. **Branche :** `astra`.
 
 | Point | Périmètre |
 | --- | --- |
@@ -88,3 +88,15 @@ Ne pas publier d’artefacts provenant du jeu. Avant de coder, réutiliser les o
 **Jalon 33 · Côté Dot :** la routine atteint son retour après les copies 64 bits et les mutex suivants. À suivre : raccord vers l’appelant et continuation du troisième constructeur. La mission A‑04 porte seulement sur l’outillage ; ne pas retracer ces blocs côté Astra.
 
 **Jalon 34 · Côté Dot :** pointeur de l’objet enregistré par l’appelant, inscription suivante confirmée sur le banc. Dot reconstruit la provenance de l’argument qui détermine la branche du prochain appel. A‑04 continue indépendamment sur `astra`.
+
+## Mission Astra A-05 · Banc synthétique de validation Windows x64
+
+**État :** mission confiée via Bryanfury. **Base :** `8fb38f1a7a222abc80b17932e490d8df70487469`. **Branche :** `astra`.
+
+| Point | Périmètre |
+| --- | --- |
+| Objectif exact | Préparer une commande réutilisable pour construire et inspecter un banc PE x64 synthétique, puis éventuellement exécuter ce même banc sur un vrai hôte Windows x64. Produire deux statuts distincts : contrôle de format et exécution réelle. |
+| Fichiers autorisés | Nouveaux `tools/windows_smoke.py` et `tests/check_windows_smoke.py` seulement. Ne pas modifier le traducteur, les tests existants, les bancs privés, les réglages de GitHub Actions ni `main`. |
+| Déjà vérifié / éviter le doublon | `tests/check_link.py` et `tests/check_link_harness.c` possèdent un groupe synthétique déjà éprouvé sous Linux, et un exemple de compilation/inspection PE32+. Réutiliser la fixture et le harnais ; ne pas créer un second scénario de traduction. La commande existante n’exécute pas le banc sous Windows. |
+| Résultat et critères | Compiler/inspecter avec les outils déjà disponibles et refuser un fichier invalide ou non x64. Ne lancer que l’exécutable du banc produit dans ce run, via demande explicite sur un hôte Windows x64 ; tests de refus et traitement du code de sortie. Si Windows n’est pas accessible, tester ce qui l’est et indiquer clairement que l’exécution réelle reste non vérifiée. Pas d’installation ni d’exécution d’un binaire tiers. |
+| Non-doublon et dépendances privées | Aucun accès au PC ni fichier du jeu. Dot continue la chaîne du constructeur et vérifie l’intégration avant fusion. |

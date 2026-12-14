@@ -34,3 +34,5 @@ Mise à jour à chaque résultat vérifié ; journal et commandes de reproductio
 **Jalon 33 :** la routine préparant l’objet restaure son cadre et atteint l’instruction de retour sur banc isolé. Les transferts via FPR conservent les bits ; le retour intégré du troisième constructeur reste à démontrer.
 
 **Jalon 34 :** après les raccords du banc isolé, l’objet est enregistré chez l’appelant et le prochain appel est atteint. En vérifier les données d’entrée avant de tester sa branche réelle.
+
+**Jalon 35 :** le pointeur enregistré est retrouvé puis relu par le vrai appel ; la branche non nulle en mode froid conduit au sous-programme suivant. Les étapes restent vérifiées sur un banc isolé, pas depuis l’entrée du jeu.

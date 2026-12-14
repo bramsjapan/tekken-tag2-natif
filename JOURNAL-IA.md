@@ -1,5 +1,25 @@
 # Journal de sessions — Tekken Tag Tournament 2 natif
 
+## 2026-12-14 — Jalon 35 : origine du pointeur confirmée et A-04 intégrée
+
+**Ce qui a été fait :**
+- Rejoué le vrai prologue qui établit la base du receveur. Le prochain appel lit exactement la case que l’appelant vient de remplir avec le pointeur de l’objet préparé. Sur le même état, il prend la branche non nulle, puis le chemin où les deux indicateurs de l’objet valent zéro. Il atteint l’appel interne suivant, avec l’objet et les paramètres retrouvés dans le code.
+- Réutilisé [A‑04](https://github.com/bramsjapan/tekken-tag2-natif/pull/3) à la place du script de génération d’un vrai bloc : l’outil émet un C identique octet pour octet et le banc Linux x86-64 repasse. PR intégrée.
+
+**Décisions techniques prises et pourquoi :**
+- Récupérer la base et le paramètre de mode auprès du vrai producteur. Le premier essai a échoué parce que le cadre reconstruit gardait encore un marqueur de test dans un registre sauvegardé ; le banc vérifie désormais la valeur qui provient du prologue, au lieu de contourner ce contrôle.
+- Vérifier les vrais sites d’appel avant la génération avec A‑04 ; une recette volontairement erronée sur un import a été refusée et n’a pas remplacé la sortie existante.
+
+**Tests ajoutés/modifiés et ce qu'ils couvrent précisément :**
+- Banc privé : garde original, provenance de la base, même case écrite puis relue, pointeur non nul, champs nuls du parcours froid et vrais arguments au prochain appel. Le mutant sans deuxième libération échoue toujours avant la suite.
+- A‑04 : suite complète (74 tests) réussie. Comparaison réelle et reconstruction complète du banc avec le C produit par la recette, sans publier de recette ou de sortie contenant les adresses du jeu.
+
+**Limites connues / pas encore gérées :**
+- La routine interne suivante est localisée mais non exécutée. Le cadre reconstruit et le tas isolé ne constituent pas encore un démarrage complet. Aucun exécutable du jeu essayé sous Windows.
+
+**Prochaine étape prévue :**
+- Vérifier ce que le prochain sous-programme fait de la valeur initialisée dans l’objet. En parallèle, A‑05 prépare une validation Windows x64 réutilisable sur données synthétiques sans accès au PC de Bryanfury.
+
 ## 2026-12-14 — Jalon 34 : publication de l’objet et reprise chez l’appelant
 
 **Ce qui a été fait :**

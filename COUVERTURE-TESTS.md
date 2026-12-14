@@ -30,6 +30,8 @@ Cette liste distingue les cas exécutés, les refus intentionnels et les zones n
 
 | `check_fpr_transfer.py` | `lfd`, `stfd` et `stfdu` conservent les bits et l’ordre des octets, base mise à jour après stockage uniquement ; refus sans écriture partielle et sans clobber sur zone incomplète. | Transferts 64 bits alignés uniquement ; pas de calcul FPU, de FPSCR ou de comportement matériel des exceptions. |
 
+| `check_emit_checkpoint.py` | Recette JSON stricte, adresse locale calculée après relocation, import vérifié par nom, cibles et slots refusés, arrêts et refus explicites, sortie inchangée si erreur. | Ne déduit ni chemins réellement exécutés ni contrats des services. Un bloc réel et son banc ont été comparés séparément en privé. |
+
 ## Quelle chaîne utilise quel test ?
 
 - `translate.py` est le prototype autonome pour petits blocs linéaires. `verify-leaf.sh` exécute une addition signée immédiate avec débordement sur 32 bits et vérifie les autres registres. Cela **ne valide pas** les fonctions du RPX ni les deux autres instructions reconnues par ce script.

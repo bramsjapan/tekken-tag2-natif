@@ -255,3 +255,7 @@ Après le retour des deux allocations, le banc exécute l’inscription, les deu
 ### Jalon 34 : le pointeur revient à l’appelant
 
 Le banc privé suit les retours du cadre reconstruit, vérifie que le pointeur de l’objet préparé est enregistré et que le maillon suivant rejoint la tête de la liste. Il atteint l’appel suivant sans l’exécuter. Son premier argument référence un pointeur dont la provenance sur le vrai chemin reste à vérifier. Pas de nouveau code public, ni de conclusion sur le constructeur entier.
+
+### Jalon 35 : branche non nulle justifiée sur le parcours froid
+
+Le prologue réel fixe la base du receveur, dont la case est remplie par la routine précédente. Le sous-programme lit ce pointeur non nul et le transmet par le chemin correspondant aux champs de mode froid observés. Le banc s’arrête au prochain appel. En parallèle, A‑04 remplace une génération privée à l’identique ; le banc est recompilé et repasse. La sortie reste privée.
