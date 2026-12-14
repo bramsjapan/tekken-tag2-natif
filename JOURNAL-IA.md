@@ -1,5 +1,23 @@
 # Journal de sessions — Tekken Tag Tournament 2 natif
 
+## 2026-12-14 — B-02 : limites du mutex sériel
+
+**Ce qui a été fait :**
+- Relu et fusionné la [PR d’Atlas #9](https://github.com/bramsjapan/tekken-tag2-natif/pull/9), commit `a1a261d`. Elle ajoute uniquement `tests/check_mutex_stress.py`, sans modifier le modèle.
+
+**Décisions techniques prises et pourquoi :**
+- Vérifier les refus par comparaison octet par octet de la mémoire et des champs d’état invité, pas seulement par le code de retour. Atlas reprend temporairement le soutien d’outillage d’Astra ; Dot relit les contributions d’Atlas et garde les bancs privés et la fusion.
+
+**Tests ajoutés/modifiés et ce qu'ils couvrent précisément :**
+- Quatre tests ciblés : récursion jusqu’à INT32_MAX puis refus et décrément sans vider la liste, contradictions propriétaire/profondeur, recouvrements partiels avec témoin adjacent accepté, chaque région en lecture seule séparément sur prise et libération. Le cas adjacent vérifie seulement l’acceptation.
+- Sur la base `d1a348f` avec le fichier exact de la PR : 122 tests Linux réussis sans saut, `verify-leaf.sh` et `verify.sh --windows` réussis ; format PE32+ x86-64 inspecté.
+
+**Limites connues / pas encore gérées :**
+- Modèle sériel synthétique, profondeur initialisée près de la borne. Ni concurrence, ni parité Wii U, ni exécution Windows. Aucun RPX utilisé dans cette validation.
+
+**Prochaine étape prévue :**
+- Poursuivre la publication du compteur et la libération du verrou GHS sur le chemin privé du jalon 39. Pas de nouvelle mission Atlas tant qu’un besoin d’outillage indépendant n’est pas identifié.
+
 ## 2026-12-14 — A-09 : expliquer un arrêt au PC exact, sans relance
 
 **Ce qui a été fait :**

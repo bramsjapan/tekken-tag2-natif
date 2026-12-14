@@ -2,7 +2,11 @@
 
 Mise à jour : 14 décembre 2026. **Dot pilote le développement sur `main`. Astra intervient exclusivement sur `astra`.**
 
-## Jalon actuel — Démarrage sans fenêtre (jalon 30)
+## Situation actuelle — Jalon 39
+
+Dot poursuit le chemin de démarrage sur `main` : l’initialisation froide du compteur atteint les premières écritures sous verrou GHS, sans publication ni libération vérifiées. A‑09 est intégrée. Atlas reprend temporairement le soutien d’outillage sur `atlas` ; B‑02 est intégrée et aucune nouvelle mission n’est ouverte. Astra est en réserve sur `astra`. Dot garde les bancs privés et la revue finale ; Atlas peut valider sous Linux une PR d’Astra, mais ne valide pas ses propres PR à la place de Dot.
+
+## Historique — Démarrage sans fenêtre (jalon 30)
 
 La boucle originale exécute ses deux premiers constructeurs sur le banc Linux x86‑64. Elle entre dans le troisième et enregistre ses deux premiers objets. Le premier nouveau trampoline mène à un chemin qui appelle `coreinit::__ghsLock`, identifié par la relocation et vérifié jusqu’au point d’appel, sans exécuter le verrou. Le quatrième constructeur fonctionne séparément, pas encore dans la boucle. Les deux fragments entre acquisition et libération ont été vérifiés isolément : chacun met à jour son propre compteur. Un modèle sériel d’acquisition et de libération passe sur les relais isolés, sans exécuter le verrou Nintendo ni brancher le modèle à la boucle. Le premier chemin du troisième constructeur conserve un même état dans le banc et rejette une libération omise. Les raccords entre fragments restent explicites. Le chemin froid atteint maintenant l’interface du tas Wii U ; la vraie boucle locale initialise quatre objets vérifiés, puis le banc atteint OSInitMutex sans l’exécuter. Le modèle du mutex est maintenant branché dans le banc et le même état atteint l’allocation suivante de 1 Mio. Ce n’est pas une validation Wii U. Deux routines supplémentaires rendent la main sur le banc après l’allocation de 1 Mio. La suite atteint maintenant OSLockMutex lors du premier passage dans l’allocateur interne. L’appel n’est pas encore exécuté. Aucun démarrage complet ni résultat sous Windows n’est validé. Voir [le journal](JOURNAL-IA.md), [les preuves](PROGRESS.md) et [la feuille de route](ROADMAP.md).
 
@@ -158,7 +162,7 @@ Ne pas publier d’artefacts provenant du jeu. Avant de coder, réutiliser les o
 
 ## Mission Atlas B-02 · États limites du modèle de mutex
 
-**État :** périmètre validé, transmis via Bryanfury. **Base :** `1ad7259cfc12a9ca62ad321c1aa4bfcc45eccbf4`. **Branche :** `atlas` uniquement.
+**État :** [PR #9](https://github.com/bramsjapan/tekken-tag2-natif/pull/9) intégrée après relecture de `a1a261d`, quatre tests ciblés et suite Linux complète. **Base :** `1ad7259cfc12a9ca62ad321c1aa4bfcc45eccbf4`. **Branche :** `atlas` uniquement.
 
 | Point | Périmètre |
 | --- | --- |
@@ -175,4 +179,4 @@ Ne pas publier d’artefacts provenant du jeu. Avant de coder, réutiliser les o
 - Réutiliser A‑03 et le parseur. Distinguer import nommé, appel local corroboré après relocation, et cible incertaine ; le site d’un hook peut être distinct de la cause interne. Ni inférence de bornes de fonction, ni recette exécutable, ni relance.
 - Tests synthétiques : appel local, import nommé, instruction sans appel, diagnostic mal formé, relocalisation incertaine. Une PR avec commande et limites. Pas de modification de `main`, du traducteur ou des bancs ; aucun RPX du jeu nécessaire.
 
-**Répartition au jalon 39 :** Atlas garde la validation indépendante et B‑02 ; Astra prend les diagnostics. Dot suit l’initialisation du compteur sous verrou sur `main`.
+**Répartition initiale au jalon 39 :** Astra a livré les diagnostics A‑09 ; Atlas a livré B‑02. Voir la situation actuelle en tête du document.
