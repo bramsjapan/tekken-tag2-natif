@@ -100,3 +100,17 @@ Ne pas publier d’artefacts provenant du jeu. Avant de coder, réutiliser les o
 | Déjà vérifié / éviter le doublon | `tests/check_link.py` et `tests/check_link_harness.c` possèdent un groupe synthétique déjà éprouvé sous Linux, et un exemple de compilation/inspection PE32+. Réutiliser la fixture et le harnais ; ne pas créer un second scénario de traduction. La commande existante n’exécute pas le banc sous Windows. |
 | Résultat et critères | Compiler/inspecter avec les outils déjà disponibles et refuser un fichier invalide ou non x64. Ne lancer que l’exécutable du banc produit dans ce run, via demande explicite sur un hôte Windows x64 ; tests de refus et traitement du code de sortie. Si Windows n’est pas accessible, tester ce qui l’est et indiquer clairement que l’exécution réelle reste non vérifiée. Pas d’installation ni d’exécution d’un binaire tiers. |
 | Non-doublon et dépendances privées | Aucun accès au PC ni fichier du jeu. Dot continue la chaîne du constructeur et vérifie l’intégration avant fusion. |
+
+## Mission Astra A-06 · Assembler et tester un banc Linux multi-blocs
+
+**État :** mission confiée via Bryanfury. **Base :** `1cd11c52658857893b05fb3afdca978726f8d8fd`. **Branche :** `astra`.
+
+| Point | Périmètre |
+| --- | --- |
+| Objectif exact | Remplacer les scripts de compilation/raccordement Linux répétés par une commande qui accepte un plan de recettes A‑04 et un harnais C local, génère les blocs, compile, puis vérifie le code de sortie du seul exécutable produit dans la session. |
+| Fichiers autorisés | Nouveaux `tools/run_native_probe.py` et `tests/check_run_native_probe.py` uniquement ; ne pas modifier A‑04, le traducteur, les tests existants, les bancs privés ni `main`. |
+| Déjà vérifié / différence avec A‑04 | A‑04 garantit l’origine et les appels d’un bloc. Le montage de plusieurs blocs et le lancement contrôlé sont encore faits par des commandes privées répétées. A‑05 est spécifique au banc synthétique Windows et ne résout pas ce besoin Linux. |
+| Validation | Au moins deux recettes synthétiques et un harnais ; noms ou sorties en doublon refusés, génération toute validée avant compilation, compilation réussie avant exécution, retour non nul signalé. Commandes sans shell, dossier temporaire, exécution du seul binaire neuf, pas d’exécutable arbitraire ni installation. |
+| Non-doublon / données privées | Aucun fichier du jeu nécessaire ; Dot poursuit le chemin principal et vérifiera l’intégration sur un banc privé après revue. |
+
+**Jalon 36 · Côté Dot :** la petite allocation du mode froid et les retours du cadre externe sont vérifiés ; le retour du troisième constructeur à la boucle reste à faire.

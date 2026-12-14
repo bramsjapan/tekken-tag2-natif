@@ -263,3 +263,7 @@ Le prologue réel fixe la base du receveur, dont la case est remplie par la rout
 ### Outillage A-05 : contrôle et lancement du banc Windows dissociés
 
 `python3 -B tools/windows_smoke.py` construit et inspecte le banc synthétique x64. Exécuter explicitement avec `--run` nécessite un hôte Windows x64 non émulé et le banc est recompilé localement. Vérifié dans le cloud : compilation et contrôle PE32+ x64, pas de lancement Windows. Cet outillage ne change pas le point atteint au jalon 35.
+
+### Jalon 36 : chemin froid du sous-programme exécuté jusqu’au cadre externe
+
+Le banc privé lit un marqueur froid de l’objet, passe le wrapper d’allocation (quatre octets, alignement huit mesuré dans le wrapper) et réutilise le modèle sériel du tas. Les appels suivants et la restauration du cadre externe sont vérifiés, juste avant le retour. Le troisième constructeur reste en cours et la preuve reste isolée.

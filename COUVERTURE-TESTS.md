@@ -34,6 +34,8 @@ Cette liste distingue les cas exécutés, les refus intentionnels et les zones n
 
 | `check_windows_smoke.py` | C synthétique identique au test de liaison ; contraintes des en-têtes PE, machine x64, répertoire temporaire, garde d’hôte, refus d’un fichier incomplet, et codes d’échec simulés. | Pas de lancement Windows dans ces tests. La compilation et le type PE32+ x64 ont été contrôlés séparément sous Linux. |
 
+| `check_lbz.py` | Lecture exacte non alignée, extension par zéro, refus d’une destination mémoire non lisible sans modifier le registre de sortie ni les indicateurs. | Forme sans mise à jour seulement ; pas de parité matérielle des exceptions. |
+
 ## Quelle chaîne utilise quel test ?
 
 - `translate.py` est le prototype autonome pour petits blocs linéaires. `verify-leaf.sh` exécute une addition signée immédiate avec débordement sur 32 bits et vérifie les autres registres. Cela **ne valide pas** les fonctions du RPX ni les deux autres instructions reconnues par ce script.

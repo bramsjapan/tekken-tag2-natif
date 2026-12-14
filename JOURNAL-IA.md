@@ -1,5 +1,25 @@
 # Journal de sessions — Tekken Tag Tournament 2 natif
 
+## 2026-12-14 — Jalon 36 : les appels du mode froid reviennent au cadre externe
+
+**Ce qui a été fait :**
+- Après le contrôle du pointeur au jalon 35, le banc exécute la suite du chemin froid. L’auxiliaire lit le marqueur nul que le code vient d’écrire, demande une allocation de quatre octets via le vrai wrapper, puis revient. Les deux appels qui suivent sont exécutés et l’épilogue externe arrive à son instruction de retour avec pile et registres restaurés.
+- Le retour est observé vers le contexte appelant du troisième constructeur ; le troisième constructeur lui-même n’a pas encore rendu la main à la boucle.
+
+**Décisions techniques prises et pourquoi :**
+- Ajouter `lbz` comme chargement d’un octet étendu par zéro, sans exiger d’alignement sur quatre. Garder les contrôles d’adresse et de permission du banc.
+- Rejouer le vrai wrapper d’allocation puis utiliser le modèle sériel de tas déjà éprouvé pour le service hôte. Vérifier la taille de quatre, l’alignement normalisé à huit et l’incrément du compteur. La position et le succès de l’allocation hôte sont ceux du modèle, pas une mesure du tas Nintendo.
+
+**Tests ajoutés/modifiés et ce qu'ils couvrent précisément :**
+- Test synthétique écrit avant `lbz` : adresse non alignée, valeurs au-dessus de 127 étendues par zéro, adresse suivante calculée à partir de la valeur lue, refus d’un accès non lisible sans écraser sa destination. Suite complète réussie.
+- Banc privé Linux x86-64 : pointeur de l’objet et champs froids conservés, wrapper d’allocation et pile traversés, allocation non chevauchante dans le modèle, deux auxiliaires natifs exécutés, cadre externe et valeur de retour vérifiés. Le cas avec deuxième libération omise reste rejeté.
+
+**Limites connues / pas encore gérées :**
+- Cadre et état de tas reconstruits, service d’allocation modélisé et autre chemin non exercé. Pas de preuve de démarrage continu, de retour du troisième constructeur ou de jeu jouable.
+
+**Prochaine étape prévue :**
+- Reprendre au point de retour observé et vérifier le reste de l’initialisation. En parallèle, A‑06 automatise l’assemblage de plusieurs blocs et leur vérification Linux, sans manipuler le RPX du projet.
+
 ## 2026-12-14 — A-05 : banc Windows x64 compilé et inspecté, non lancé
 
 **Ce qui a été fait :**
