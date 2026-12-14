@@ -1,5 +1,23 @@
 # Journal de sessions — Tekken Tag Tournament 2 natif
 
+## 2026-12-14 — A-02 : le vrai rapport passe dans le compilateur de groupes
+
+**Ce qui a été fait :**
+- Relu et intégré la [PR d’Astra](https://github.com/bramsjapan/tekken-tag2-natif/pull/1). Sur le rapport réel privé, la projection réduit 415 510 644 octets à 7 440 262, en 1 min 44 sur le cloud. Les 92 580 fiches sont toutes présentes et dans le même ordre ; ce chiffre n’est pas un nombre de fonctions recompilées.
+
+**Décisions techniques prises et pourquoi :**
+- Conserver la lecture en flux et la publication atomique de la sortie. Ne modifier ni le plafond de 256 Mio dans `compile_group.py`, ni ses contrôles d’empreinte et de cohérence. Garder rapport et C généré en privé.
+
+**Tests ajoutés/modifiés et ce qu'ils couvrent précisément :**
+- Sept tests d’Astra : structure et bornes, conservation du groupe et du C, référence manquante non masquée, lecture à travers les bords de blocs, rejet du JSON malformé (y compris tardivement), destination inchangée et protection de la source. Les 52 tests de la suite passent.
+- Validation privée séparée : un décodage JSON standard retrouve les mêmes valeurs, ligne par ligne, pour toutes les entrées retenues. Sur le premier groupe réel déjà validé, le C émis est identique octet pour octet et le banc Linux x86-64 recompilé avec cette sortie passe.
+
+**Limites connues / pas encore gérées :**
+- Le projecteur enlève des champs inutiles à la compilation de groupes, pas des fonctions. Il ne valide pas toutes les arêtes du rapport, ne recompile pas toutes les routines et ne fait pas avancer en lui-même l’exécution du troisième constructeur.
+
+**Prochaine étape prévue :**
+- Reprendre le parcours de l’allocateur au jalon 30 : localiser la libération du mutex sur le chemin sériel avant de modéliser sa prise.
+
 ## 2026-12-14 — Le vrai chemin essaie de prendre le mutex initialisé plus tôt
 
 **Ce qui a été fait :**

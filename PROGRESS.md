@@ -235,3 +235,7 @@ Reproduire : `python3 -B tests/check_link.py -v` ; ajouter `CHECK_WINDOWS=1` pou
 - Le retour du constructeur secondaire est suivi jusqu’à l’allocateur interne, avec maintien du garde et vérification de la liste d’objets. La voie déjà initialisée n’exécute pas son inscription réservée à l’entrée à froid : le banc vérifie ce saut.
 - L’allocateur traduit prépare une taille de 84, arrondie à 88 avec alignement 8, et cible le mutex initialisé plus tôt dans la même mémoire. La relocation identifie `coreinit::OSLockMutex`, et la sonde s’arrête devant l’appel. Le propriétaire et le compteur sont encore nuls dans l’état du modèle ; aucune prise n’est simulée.
 - Les nouveaux tests vérifient la division non signée, la multiplication basse, le complément du OU et l’arrêt sur division par zéro. 45 tests passent sur le cloud. Pas de retour complet du troisième constructeur.
+
+### Jalon 30, outillage parallèle : projection A-02
+
+La [PR #1](https://github.com/bramsjapan/tekken-tag2-natif/pull/1) permet de projeter le rapport privé (415 510 644 → 7 440 262 octets) vers l’entrée actuelle de `compile_group.py`, sans relever son plafond de 256 Mio. Comparaison exacte des champs retenus de chaque fiche à un décodage indépendant ; groupe réel déjà validé recompilé en C identique puis testé sur Linux x86-64. Aucun nouvel appel système exécuté ; le démarrage reste arrêté devant `OSLockMutex`. Utilisation : `python3 -B tools/project_analysis_manifest.py RAPPORT_PRIVÉ PROJECTION_PRIVÉE`.

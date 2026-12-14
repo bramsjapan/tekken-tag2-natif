@@ -20,6 +20,8 @@ Cette liste distingue les cas exécutés, les refus intentionnels et les zones n
 | `check_bitmap_arithmetic.py` | `cntlzw` zéro et valeurs limites ; `subfic` et retenue XER ; soustraction sur 32 bits ; `slw` / `srw` autour de 31, 32 et 64 ; `stwx` gros-boutiste sans modifier le registre de base. | Pas toutes les variantes à indicateurs ni le comportement des exceptions matérielles. |
 | `check_align_math.py` | `divwu` non signé, `mullw` avec troncature 32 bits, `nor`, conservation de CR/XER, division par zéro rejetée avant écritures suivantes. | Les formes OE/Rc non testées et les effets matériels indéfinis ne sont pas modélisés. |
 
+| `check_project_analysis_manifest.py` | Égalité du groupe et du C sur fixture ; arête absente conservée ; flux découpé, JSON malformé, validation des champs, plafond de sortie et remplacement atomique de la destination. | Ne valide ni toutes les arêtes ni tous les groupes d’un rapport réel ; projection réelle et banc vérifiés séparément en privé. |
+
 ## Quelle chaîne utilise quel test ?
 
 - `translate.py` est le prototype autonome pour petits blocs linéaires. `verify-leaf.sh` exécute une addition signée immédiate avec débordement sur 32 bits et vérifie les autres registres. Cela **ne valide pas** les fonctions du RPX ni les deux autres instructions reconnues par ce script.

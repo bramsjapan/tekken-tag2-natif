@@ -36,7 +36,7 @@ Ne pas publier d’artefacts provenant du jeu. Avant de coder, réutiliser les o
 
 ## Mission Astra A-02 · Projection compacte du rapport d’analyse
 
-**État :** proposée à Astra via Bryanfury. **Base :** `f198af1b52f3329a0e39e3bb1fc1b504a005f154` ; repartir d’un descendant de `main` qui contient cette base sans modifier `main`. **Branche :** `astra` uniquement.
+**État :** [PR #1](https://github.com/bramsjapan/tekken-tag2-natif/pull/1) intégrée après relecture de `77cb608`. Dot a vérifié la projection ligne par ligne contre un décodage indépendant du rapport privé, puis recompilé et exécuté le banc d’un groupe réel déjà validé. Pas de nouvelle mission Astra en cours. **Base :** `f198af1b52f3329a0e39e3bb1fc1b504a005f154` ; repartir d’un descendant de `main` qui contient cette base sans modifier `main`. **Branche :** `astra` uniquement.
 
 | Point | Périmètre |
 | --- | --- |
