@@ -1,5 +1,24 @@
 # Journal de sessions — Tekken Tag Tournament 2 natif
 
+## 2026-12-14 — Le chemin froid atteint le tas par défaut
+
+**Ce qui a été fait :**
+- Notre lecteur et l’analyseur indépendant nWiiURecomp concordent sur les quatre emplacements de correction d’adresse qui désignent les pointeurs `MEMAllocFromDefaultHeapEx` et `MEMFreeToDefaultHeap`.
+- Exécuté nativement les deux relais jusqu’à leur saut terminal. Le chemin froid prépare 204 octets avec un alignement ramené à 8. La référence [wut de devkitPro](https://github.com/devkitPro/wut/blob/master/include/coreinit/memdefaultheap.h) corrobore la distinction entre taille, alignement signé et pointeur à libérer.
+
+**Décisions techniques prises et pourquoi :**
+- Relier les imports de données à des cases dédiées du banc privé après comparaison des noms, types de correction et cibles. Ne pas retourner d’adresse de bloc fictive, ni appeler de runtime d’émulation.
+- Garder nWiiURecomp comme analyseur de contrôle. Notre propre traducteur et nos bancs restent la chaîne d’exécution.
+
+**Tests ajoutés/modifiés et ce qu’ils couvrent précisément :**
+- Banc privé Linux x86‑64 : taille et alignement à la frontière, arrondi d’une seconde valeur d’alignement, choix des deux cibles, incrément puis décrément du compteur et arrêt avant toute modification en cas de case d’import absente. La suite publique passe sans changement du traducteur.
+
+**Limites connues / pas encore gérées :**
+- La sonde s’arrête avant l’exécution du service ; aucun octet alloué ni libéré. Le parcours du premier constructeur déjà vérifié n’est pas à refaire ; le troisième n’a toujours pas rendu la main.
+
+**Prochaine étape prévue :**
+- Mettre en place et tester un petit tas invité borné pour le banc. Vérifier l’alignement, l’épuisement et l’usage du pointeur retourné dans la suite réelle du chemin froid avant intégration.
+
 ## 2026-12-14 — Continuité du verrou et libération manquante détectée
 
 **Ce qui a été fait :**
