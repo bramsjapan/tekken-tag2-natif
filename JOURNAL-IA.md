@@ -1,5 +1,22 @@
 # Journal de sessions — Tekken Tag Tournament 2 natif
 
+## 2026-12-14 — A-09 : expliquer un arrêt au PC exact, sans relance
+
+**Ce qui a été fait :**
+- Relu et intégré la [PR d’Astra](https://github.com/bramsjapan/tekken-tag2-natif/pull/10). L’outil lit un événement A‑08 et décrit statiquement l’instruction à son PC : import nommé, cible locale confirmée ou cible non déterminée.
+
+**Décisions techniques prises et pourquoi :**
+- Ne jamais transformer le site d’échec d’un hook en preuve de cause interne. Un déplacement brut non résolu ne devient pas une cible. L’outil n’écrit pas de recette et ne lance rien.
+
+**Tests ajoutés/modifiés et ce qu'ils couvrent précisément :**
+- Sept tests ciblés et les 118 tests de la suite Linux passent. Sur trois sites du RPX privé, comparaison à des relevés indépendants : appel local confirmé, import GHS nommé, arrêt sur une instruction ordinaire sans cible inventée.
+
+**Limites connues / pas encore gérées :**
+- Analyse statique au PC indiqué, pas de cibles indirectes ni de preuve d’exécution. Aucun nouveau jalon de démarrage : le dernier reste le jalon 39.
+
+**Prochaine étape prévue :**
+- Utiliser la fiche pour la prochaine question de raccord du constructeur, après vérification sur le banc. Atlas conserve B‑02 ; pas de doublon demandé sur A‑09.
+
 ## 2026-12-14 — Jalon 39 : entrée dans l’initialisation protégée du compteur
 
 **Ce qui a été fait :**

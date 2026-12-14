@@ -299,3 +299,7 @@ Fragmentation, double contrainte alignement/capacité de table et séquence dét
 ### Jalon 39 : entrée dans l’initialisation protégée du compteur
 
 La branche froide est exercée : prise du verrou GHS, demande de 56 octets et premières écritures. Au point d’arrêt, le verrou est encore détenu, et le pointeur du compteur reste nul. La publication, l’incrément et le retour ne sont pas encore vérifiés.
+
+### A-09 : fiche statique à partir d’un diagnostic A-08
+
+`python3 -B tools/explain_probe_stop.py RPX_PRIVÉ ÉVÉNEMENT_JSON` décrit le site sans relancer le banc. Vérifié sur Linux synthétique et sur trois sites privés (appel local, import GHS et instruction sans appel), sans partage d’artefacts du jeu. La suite du compteur reste au jalon 39.

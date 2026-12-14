@@ -169,7 +169,7 @@ Ne pas publier d’artefacts provenant du jeu. Avant de coder, réutiliser les o
 
 ## Mission Astra A-09 · Expliquer un arrêt A-08 sans relancer
 
-**État :** mission confiée via Bryanfury. **Base :** `884279ad0801156b90441f6f97e4e9e869109325`. **Branche :** `astra` uniquement.
+**État :** [PR #10](https://github.com/bramsjapan/tekken-tag2-natif/pull/10) intégrée après relecture de `42b6c83`, validation Linux complète et comparaison sur trois sites du RPX privé. **Base :** `884279ad0801156b90441f6f97e4e9e869109325`. **Branche :** `astra` uniquement.
 
 - Ajouter uniquement `tools/explain_probe_stop.py` et `tests/check_explain_probe_stop.py` : événement A‑08 (PC, catégorie, statut) et RPX local en entrée ; fiche structurée avec cible uniquement si vérifiable.
 - Réutiliser A‑03 et le parseur. Distinguer import nommé, appel local corroboré après relocation, et cible incertaine ; le site d’un hook peut être distinct de la cause interne. Ni inférence de bornes de fonction, ni recette exécutable, ni relance.

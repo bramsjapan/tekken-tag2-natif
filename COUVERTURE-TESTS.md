@@ -50,6 +50,8 @@ Cette liste distingue les cas exécutés, les refus intentionnels et les zones n
 
 | `check_heap_stress.py` | Oracle indépendant : fragmentation et alignement, saturation des 32 emplacements malgré de la mémoire libre, réallocation et 2 048 opérations déterministes, conservation de l’inventaire des blocs et absence de chevauchement. | Modèle sériel synthétique uniquement ; pas de parité du gestionnaire Nintendo. |
 
+| `check_explain_probe_stop.py` | Événement strict, cible locale après relocation, import nommé, instruction sans appel, relocation ambiguë ou non résolue, CLI JSON sans mutation des entrées. | Lecture statique de l’instruction, pas de preuve de cause interne ou d’exécution. |
+
 ## Quelle chaîne utilise quel test ?
 
 - `translate.py` est le prototype autonome pour petits blocs linéaires. `verify-leaf.sh` exécute une addition signée immédiate avec débordement sur 32 bits et vérifie les autres registres. Cela **ne valide pas** les fonctions du RPX ni les deux autres instructions reconnues par ce script.
