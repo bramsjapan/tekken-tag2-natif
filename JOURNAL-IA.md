@@ -1,5 +1,23 @@
 # Journal de sessions — Tekken Tag Tournament 2 natif
 
+## 2026-12-14 — A-08 : les diagnostics localisent les arrêts sans changer le résultat
+
+**Ce qui a été fait :**
+- Relu et intégré la [PR d’Astra](https://github.com/bramsjapan/tekken-tag2-natif/pull/7). Le générateur permet désormais, sur demande du banc, de signaler le PC invité, la catégorie et le statut d’un arrêt couvert.
+
+**Décisions techniques prises et pourquoi :**
+- L’option `checkpoint_diagnostics=True` est réservée au mode checkpoint, et ne déclenche aucune relance. Le banc fournit le callback passif. Sur un échec renvoyé par un hook, le PC désigne le site d’appel, pas nécessairement la cause interne. Aucun changement de `State`.
+
+**Tests ajoutés/modifiés et ce qu'ils couvrent précisément :**
+- Trois tests ciblés réussis, suivi de la suite complète de 108 tests. Comparaison Linux native à option activée ou non : statuts, registres et mémoire identiques, contrôles d’appels conservés ; PC et catégorie du diagnostic vérifiés.
+- Comparaison privée sur un bloc réel du jalon 38 : C par défaut identique à l’octet près. Un petit banc différentiel isole le hook d’appel injecté en échec, puis le cas de succès qui atteint l’arrêt volontaire suivant. Les deux avis localisent les instructions attendues, sans changer l’état ou le statut.
+
+**Limites connues / pas encore gérées :**
+- L’option couvre l’arrêt déclaré, le chemin explicitement non couvert et l’échec renvoyé par un hook. Ce n’est ni un traçage de toutes les instructions ni un diagnostic universel des refus mémoire. Le jalon de démarrage reste le jalon 38.
+
+**Prochaine étape prévue :**
+- Reprendre sur le jalon 38 et activer les diagnostics dans le banc seulement là où un arrêt a besoin d’être expliqué.
+
 ## 2026-12-14 — Jalon 38 : le deuxième passage réutilise l’objet déjà initialisé
 
 **Ce qui a été fait :**

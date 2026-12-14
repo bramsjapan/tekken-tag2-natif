@@ -132,7 +132,7 @@ Ne pas publier d’artefacts provenant du jeu. Avant de coder, réutiliser les o
 
 ## Mission Astra A-08 · Localiser les arrêts des blocs traduits
 
-**État :** mission confiée via Bryanfury. **Base :** `9cf09b7c3b941ee1adca797e03dd518b8b1e26a0`. **Branche :** `astra`.
+**État :** [PR #7](https://github.com/bramsjapan/tekken-tag2-natif/pull/7) intégrée après relecture de `c326cd0`, suite Linux complète et différentiel privé sur un bloc du jalon 38. Pas de nouvelle mission Astra en cours. **Base :** `9cf09b7c3b941ee1adca797e03dd518b8b1e26a0`. **Branche :** `astra`.
 
 | Point | Périmètre |
 | --- | --- |

@@ -287,3 +287,7 @@ Génération 8,22–8,41 s, compilation 2,18–2,27 s, exécution < 4 ms sur deu
 ### Jalon 38 : second passage sans réinitialisation
 
 Sur le banc privé, le même objet construit à froid est réutilisé : le garde est déjà posé, l’objet et la liste d’inscription ne changent pas, et le sous-programme revient avec une seconde petite allocation distincte dans le modèle. Trois nouvelles recettes sont lancées ensemble via A‑06/A‑07. Le démarrage global et le retour du troisième constructeur restent à vérifier.
+
+### A-08 : diagnostic explicite et optionnel
+
+`emit_sparse_functions(..., checkpoint=True, checkpoint_diagnostics=True)` peut signaler au banc le PC, la catégorie et le statut des arrêts couverts. C par défaut et résultats du banc inchangés ; trois tests différentiels et suite Linux complète passés. Sur un bloc réel du jalon 38, comparaison indépendante avec échec de hook injecté puis arrêt volontaire. Rien n’est relancé automatiquement.

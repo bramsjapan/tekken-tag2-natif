@@ -40,6 +40,8 @@ Cette liste distingue les cas exécutés, les refus intentionnels et les zones n
 
 | `check_checkpoint_batch.py` | Égalité du lot et du chemin unitaire ; indépendance des plages et slots ; refus des relocalisations chevauchantes ou traversant les bornes, des cibles et imports incorrects, et des anomalies hors plage ; un seul parcours partagé vérifié. | Le gain et la comparaison sur le vrai RPX restent vérifiés séparément dans un banc privé. |
 
+| `check_probe_diagnostics.py` | C inchangé sans option, égalité d’état/statut avec l’option, PC/catégorie pour arrêt volontaire, chemin non couvert et échec d’un hook borné, restrictions d’accès et de cible conservées. | L’appel est localisé mais pas nécessairement l’erreur interne ; diagnostics non exhaustifs, aucune relance automatique. |
+
 ## Quelle chaîne utilise quel test ?
 
 - `translate.py` est le prototype autonome pour petits blocs linéaires. `verify-leaf.sh` exécute une addition signée immédiate avec débordement sur 32 bits et vérifie les autres registres. Cela **ne valide pas** les fonctions du RPX ni les deux autres instructions reconnues par ce script.
