@@ -11,3 +11,5 @@ Projet expérimental de portage PC à partir de la version Wii U. Le jeu n’est
 Aucun dump, RPX, contenu du jeu ni exécutable généré n’est versionné.
 
 `python3 -B tests/check_link.py -v` vérifie les quatre relocations PPC et un appel natif entre deux fonctions de test. Utiliser `CHECK_WINDOWS=1` pour contrôler aussi la compilation PE x86-64.
+
+`python3 -B tests/check_rpx.py -v` couvre le trajet RPX synthétique → résolution locale → C → x86-64. `python3 -B rpx_image.py fichier.rpx` analyse un RPX local ; `--apply-local` ne modifie que des copies en mémoire et ne charge pas les imports.
