@@ -71,3 +71,16 @@ Ne pas publier d’artefacts provenant du jeu. Avant de coder, réutiliser les o
 | Confirmé / incertain | Un REL24 en section de code avec branchement relatif et lien peut identifier un site d’appel direct statique ; sans lien, ne pas marquer comme appel. Une référence HA/LO ou pointeur de fonction ne prouve ni le transfert indirect ni l’exécution. Lire la distinction sections d’import de fonction/donnée. Les instructions et catégories ambiguës doivent rester non classées ou être refusées explicitement. |
 | Validation | Fixture RPX publique synthétique à l’oracle explicite : bornes de plage, plusieurs symboles, REL24 avec et sans lien, références de fonction et de donnée, entrée incohérente refusée. Commande reproductible et limites dans la PR. Dot comparera ensuite une plage privée à son relevé manuel déjà fait. |
 | Dépendances et non-doublon | Aucun RPX, rapport ni banc privé nécessaire côté Astra. Dot poursuit la deuxième allocation et le chemin réel du constructeur. Astra n’exécute pas de chemin du jeu et n’écrit pas de contrats de services. |
+
+## Mission Astra A-04 · Générer un bloc vérifié à partir d’une recette
+
+**État :** mission confiée via Bryanfury. **Base :** `37e379e87d8c94db9c6d56d4e2024197d87984de`. **Branche :** `astra`.
+
+| Point | Périmètre |
+| --- | --- |
+| Objectif exact | Remplacer le script Python privé réécrit pour chaque bloc par une commande générique prenant un RPX local et une recette JSON. Une plage bornée, nom symbolique C validé, arrêts et chemins non couverts explicites, liste des raccordements par site et cible attendue. Ne pas exécuter le jeu ni générer d’oracle. |
+| Fichiers autorisés | Nouveaux `tools/emit_checkpoint.py` et `tests/check_emit_checkpoint.py` seulement. Ne pas modifier `rpx_image.py`, `ppc_link.py`, A‑03, les modèles Cafe OS, les tests existants ou `main`. |
+| Déjà vérifié / tentatives | Le traducteur sait déjà émettre un checkpoint borné, avec slots d’appels, refus des chemins non couverts et budget de saut arrière. Les bancs privés répètent la validation de plage, les contrôles d’appels et le changement de nom symbolique avant de compiler. A‑03 a déjà comparé les noms d’imports à des relevés indépendants sur le vrai RPX ; ne pas recoder sa classification. |
+| Invariants et limites | Réutiliser `RPX.report`, `emit_sparse_functions` et l’outil d’Astra A‑03. Vérifier le branchement avec lien pour les raccordements. Pour un appel local, vérifier la cible dans le code relocalisé ; pour un appel importé, vérifier le site, le module et le symbole. Refuser toute relocalisation non résolue non déclarée et tout slot invalide ; pas d’écriture partielle. Un chemin explicitement non couvert ne vaut jamais succès. Pas de tables de saut, ni détection automatique des cibles indirectes, ni contexte d’exécution en V1. |
+| Validation | RPX synthétique existant autant que possible : production du même C que l’appel Python équivalent, assertion sur la cible importée et locale, réjection cible/slot invalides, sortie préexistante inchangée sur erreur. Documenter la commande et les limites dans la PR. |
+| Non-doublon / dépendances | Aucun fichier privé côté Astra ; Dot continue de définir les frontières des blocs du jeu, d’écrire les assertions et de faire tourner les bancs natifs privés. Après revue, Dot substituera la recette à un script réellement utilisé pour tester le gain. |
