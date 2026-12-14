@@ -393,6 +393,8 @@ def emit_sparse_functions(funcs: dict[int,bytes], entry: int, permit_dynamic=Tru
                               f"  s->cr = (s->cr & 0x0fffffffu) | (cr0_{i} << 28);"]
             elif w >> 26 == 24:
                 lines.append(f"  s->r[{a}] = s->r[{d}] | 0x{w&0xffff:04x}u;")
+            elif w >> 26 == 26:  # xori RA,RS,UI
+                lines.append(f"  s->r[{a}] = s->r[{d}] ^ 0x{w&0xffff:04x}u;")
             elif w >> 26 in (46,47):
                 load=w>>26==46
                 if load and a>=d:
