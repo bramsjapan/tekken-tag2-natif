@@ -66,8 +66,18 @@ def emit_calls(section: bytes, base: int, funcs: dict[int, int], entry: int) -> 
 def emit_sparse_functions(funcs: dict[int,bytes], entry: int, permit_dynamic=True,
                           *, checkpoint=False, import_calls=None, checkpoint_skips=(), checkpoint_stops=(), probe_blocked_calls=(),
                           local_jump_targets=None, linked_call_targets=None,
-                          checkpoint_back_edges=False, checkpoint_indirect_calls=None) -> str:
-    """Emit C without copying the address gaps between selected functions."""
+                          checkpoint_back_edges=False, checkpoint_indirect_calls=None,
+                          checkpoint_diagnostics=False) -> str:
+    """Emit C without copying the address gaps between selected functions.
+
+    With checkpoint_diagnostics=True, the harness supplies a passive callback
+    void guest_checkpoint_diagnostic(u32 pc, const char *category, int status).
+    Stable categories: explicit_stop, uncovered_path and hook_failure. For a
+    failed hook, pc identifies the guest call site, not necessarily the origin
+    of the error. Normal returns and implicit end-of-prefix exits are silent.
+    """
+    if type(checkpoint_diagnostics) is not bool or (checkpoint_diagnostics and not checkpoint):
+        raise ValueError("checkpoint diagnostics require boolean checkpoint opt-in")
     if entry not in funcs or len(funcs) > 256 or sum(map(len,funcs.values())) > 65536:
         raise ValueError("invalid entry or outside prototype size limit")
     hooks=dict(import_calls or {})
@@ -105,6 +115,14 @@ def emit_sparse_functions(funcs: dict[int,bytes], entry: int, permit_dynamic=Tru
     if any(not 0<target<=U32 or target%4 or not 0<slot<=0xffff
            for target,slot in indirect_hooks.values()):
         raise ValueError("invalid bounded indirect binding")
+    def hook_result(pc, i):
+        if not checkpoint_diagnostics:
+            return [f"  if (status{i}) return status{i};"]
+        return [f"  if (status{i}) {{",
+                f'    guest_checkpoint_diagnostic(0x{pc:08x}u, "hook_failure", status{i});',
+                f"    return status{i};",
+                "  }"]
+
     used_indirect_hooks=set()
     prev_end = 0
     bodies, edges, dynamic = {}, {}, set()
@@ -176,10 +194,14 @@ def emit_sparse_functions(funcs: dict[int,bytes], entry: int, permit_dynamic=Tru
             pc = start + i * 4
             if pc in stops:
                 used_stops.add(pc)
+                if checkpoint_diagnostics:
+                    lines.append(f'  guest_checkpoint_diagnostic(0x{pc:08x}u, "explicit_stop", 1);')
                 lines.append("  return 1; /* explicit checkpoint before the instruction */")
                 continue
             if pc in skips:
                 used_skips.add(pc)
+                if checkpoint_diagnostics:
+                    lines.append(f'  guest_checkpoint_diagnostic(0x{pc:08x}u, "uncovered_path", -8);')
                 lines.append("  return -8; /* explicitly unimplemented checkpoint path */")
                 continue
             d, a = (w >> 21) & 31, (w >> 16) & 31
@@ -244,7 +266,7 @@ def emit_sparse_functions(funcs: dict[int,bytes], entry: int, permit_dynamic=Tru
                     used_hooks.add(pc)
                     lines += [f"  s->lr = 0x{(pc+4)&U32:08x}u;",
                               f"  int status{i} = guest_import(s, {hooks[pc]}u);",
-                              f"  if (status{i}) return status{i};"]
+                              *hook_result(pc, i)]
                     continue
                 delta = ((w & 0x03fffffc) ^ 0x02000000) - 0x02000000
                 target = (pc + delta) & U32
@@ -267,7 +289,7 @@ def emit_sparse_functions(funcs: dict[int,bytes], entry: int, permit_dynamic=Tru
                 lines += [f"  s->lr = 0x{(pc+4)&U32:08x}u;",
                           f"  if ((s->ctr & 0xfffffffcu) != 0x{target:08x}u) return -3;",
                           f"  int status{i} = guest_import(s, {slot}u);",
-                          f"  if (status{i}) return status{i};"]
+                          *hook_result(pc, i)]
             elif w == BCTRL and pc in linked:
                 used_linked.add(pc)
                 targets.update(linked[pc])
@@ -521,6 +543,8 @@ def emit_sparse_functions(funcs: dict[int,bytes], entry: int, permit_dynamic=Tru
         # Only known guest function *entries* can become native C calls.
         reachable.update(bodies)
     out = ['#include "ppc_state.h"']
+    if checkpoint_diagnostics:
+        out.append("extern void guest_checkpoint_diagnostic(u32 pc, const char *category, int status);")
     if used_hooks or used_indirect_hooks:
         out.append("extern int guest_import(State *s, u32 id);")
     out += [f"static int f_{addr:08x}(State *s, u32 depth);" for addr in sorted(reachable)]
