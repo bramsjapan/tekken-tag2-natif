@@ -119,7 +119,7 @@ int main(void) {
     compare(indirect_off, indirect_on, 0, 0x2000, rw, 0, 1, 0, NULL);
     /* Neither the denied target nor the read-only region reaches the hook. */
     compare(indirect_off, indirect_on, 0, 0x3000, rw, -3, 0, 0, NULL);
-    compare(direct_off, direct_on, 0, 0, PPC_READ, -1, 0, 0, NULL);
+    compare(direct_off, direct_on, 0, 0, PPC_READ, -1, 0, 0x81234004u, "memory_refused");
     return 0;
 }
 """
