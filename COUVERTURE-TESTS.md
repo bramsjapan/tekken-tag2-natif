@@ -38,6 +38,7 @@ Cette liste distingue les cas exécutés, les refus intentionnels et les zones n
 | `check_windows_smoke.py` | C synthétique identique au test de liaison ; contraintes des en-têtes PE, machine x64, répertoire temporaire, garde d’hôte, refus d’un fichier incomplet, et codes d’échec simulés. | Pas de lancement Windows dans ces tests. La compilation et le type PE32+ x64 ont été contrôlés séparément sous Linux. |
 
 | `check_lbz.py` | Lecture exacte non alignée, extension par zéro, refus d’une destination mémoire non lisible sans modifier le registre de sortie ni les indicateurs. | Forme sans mise à jour seulement ; pas de parité matérielle des exceptions. |
+| `check_lbzu.py` | Extension zéro sur tous les octets, déplacement négatif, base mise à jour après lecture, refus atomique, base invalide refusée et recherche bornée du zéro. | Fragments synthétiques, pas d’exceptions matérielles ni d’exécution Windows ; validation intégrée séparée au jalon 41. |
 
 | `check_run_native_probe.py` | Plan multi-blocs synthétique : contrôles des doublons, refus avant compilation ou exécution, test natif réussi et code de retour non nul mesuré sur Linux. | Le harnais doit être de confiance. La comparaison fonctionnelle sur un vrai banc reste privée et séparée. |
 

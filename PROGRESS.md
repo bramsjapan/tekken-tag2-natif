@@ -307,3 +307,7 @@ La branche froide est exercée : prise du verrou GHS, demande de 56 octets et pr
 ### Jalon 40 : première mise à zéro du compteur sous verrou
 
 Le banc privé exécute le préfixe du premier auxiliaire et reproduit le `memset` de 12 octets par un pont borné, au site de branche sans lien confirmé par relocation. Vérification avec motif non nul et omission volontaire détectée. La suite s’arrête devant le prochain auxiliaire, sans publication et avec le verrou GHS détenu.
+
+### Jalon 41 : initialisation de la chaîne et lecture de longueur sous verrou
+
+B‑05 ajoute `lbzu`. Sur le vrai RPX, la routine de longueur fonctionne isolément, et le banc intégré exécute l’initialisation de l’objet chaîne court puis mesure la source avant l’affectation. Le verrou GHS demeure acquis, le pointeur global n’est pas publié, et la branche qui effectuerait une copie n’a pas été exécutée dans ce banc.

@@ -1,5 +1,23 @@
 # Journal de sessions — Tekken Tag Tournament 2 natif
 
+## 2026-12-14 — B-05 et jalon 41 : lecture de chaîne intégrée sous verrou
+
+**Ce qui a été fait :**
+- Relu et fusionné la [PR Atlas #13](https://github.com/bramsjapan/tekken-tag2-natif/pull/13), tête `40384e3`. La traduction x86-64 prend en charge `lbzu`.
+- Enchaîné sur le banc privé du jalon 40 : initialisation de l’objet chaîne court, contrôle du rétablissement de la pile, puis exécution de la vraie routine de longueur sur les données du RPX. Le banc s’arrête juste avant l’appel d’affectation, avec la longueur dans le registre d’argument prévu.
+
+**Décisions techniques prises et pourquoi :**
+- Respecter les accès invités bornés et n’actualiser la base qu’après une lecture réussie. La branche alternative qui appelle `memcpy` ne rend aucun faux succès ; le banc vérifie le seul chemin froid observé.
+
+**Tests ajoutés/modifiés et ce qu'ils couvrent précisément :**
+- Quatre tests ciblés et 137 tests Linux sans saut ; `verify-leaf.sh` et `verify.sh --windows` réussis. En isolation, le vrai scan vérifie longueur, conservation du retour, arrêt sur zone tronquée et épuisement du budget. Sur le banc intégré, objet court vide initialisé, longueur 1 pour la chaîne source réellement lue, contrôle des octets sentinelles, verrou GHS encore détenu, pointeur global toujours nul. Le cas négatif précédent de libération omise est encore détecté.
+
+**Limites connues / pas encore gérées :**
+- Le banc raccorde des fragments en état reconstruit avec services modélisés. Ni affectation de la chaîne, ni publication, ni libération GHS à ce jalon. Pas de retour du constructeur complet ni d’exécution Windows.
+
+**Prochaine étape prévue :**
+- Exécuter l’affectation de la chaîne, puis vérifier les étapes qui mènent au pointeur global et à la libération. Pas de nouvelle mission Atlas ouverte tant qu’un autre blocage indépendant n’est pas identifié.
+
 ## 2026-12-14 — B-04 : arrêt avant un import sans lien
 
 **Ce qui a été fait :**

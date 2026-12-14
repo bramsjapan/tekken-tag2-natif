@@ -2,9 +2,9 @@
 
 Mise à jour : 14 décembre 2026. **Dot pilote le développement sur `main`. Astra intervient exclusivement sur `astra`.**
 
-## Situation actuelle — Jalon 40
+## Situation actuelle — Jalon 41
 
-Dot poursuit le chemin de démarrage sur `main` : le premier auxiliaire a mis à zéro douze octets sur le banc, sans publication ni libération du verrou GHS. A‑09 et B‑02 sont intégrées. Atlas reprend temporairement le soutien d’outillage sur `atlas` ; B‑03 et B‑04 sont intégrées et B‑05 couvre `lbzu`. Astra reste en réserve sur `astra`. Dot garde les bancs privés, la revue finale et les fusions.
+Dot poursuit le chemin de démarrage sur `main` : la chaîne courte est initialisée et la longueur de sa source est mesurée sous verrou. L’affectation et la publication restent à faire. B‑05 est intégrée ; Atlas reprend temporairement le soutien d’outillage sur `atlas`, sans nouvelle mission ouverte. Astra reste en réserve sur `astra`. Dot garde les bancs privés, la revue finale et les fusions.
 
 ## Historique — Démarrage sans fenêtre (jalon 30)
 
@@ -200,7 +200,7 @@ Ne pas publier d’artefacts provenant du jeu. Avant de coder, réutiliser les o
 
 ## Mission Atlas B-05 · Traduire lbzu pour une boucle de lecture bornée
 
-**État :** périmètre transmis à Bryanfury. **Base :** `7a54a6a6060764f2f4a9d4146b240514b2f4d701`. **Branche :** `atlas`.
+**État :** [PR #13](https://github.com/bramsjapan/tekken-tag2-natif/pull/13) intégrée après relecture de `40384e3`, validation Linux et vérification sur le vrai RPX. **Base :** `7a54a6a6060764f2f4a9d4146b240514b2f4d701`. **Branche :** `atlas`.
 
 - Le désassemblage de la prochaine routine de longueur montre un `lbzu`. Un fragment synthétique reproduit « unsupported opcode ». Ajouter cette seule instruction dans `ppc_link.py`, avec `tests/check_lbzu.py` ; réutiliser lecture d’octet et règles de mise à jour existantes.
 - Tester extension zéro, déplacement négatif, accès non aligné, lecture refusée sans changement de base/destination, refus de RA=0 et RA=RT, boucle bornée avec et sans zéro. Livrer les tests ciblés et la suite réellement exécutés. Aucun vrai RPX ni changement de `main`. Dot garde le chemin invité et la fusion.
