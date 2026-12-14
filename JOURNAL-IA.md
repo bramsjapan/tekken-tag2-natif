@@ -1,5 +1,25 @@
 # Journal de sessions — Tekken Tag Tournament 2 natif
 
+## 2026-12-14 — Le vrai chemin essaie de prendre le mutex initialisé plus tôt
+
+**Ce qui a été fait :**
+- Raccordé la suite après le constructeur secondaire : elle enregistre un nouvel objet, pose son garde et atteint le petit allocateur interne. Le chemin saute une inscription que je pensais attendue : son garde était déjà à un dans l’état réel propagé, et la liste reste inchangée à cet endroit.
+- L’allocateur reçoit 84 avec un alignement minimal de 8 et calcule 88. Le banc atteint la vraie instruction liée à `coreinit::OSLockMutex`, avec comme argument le même mutex initialisé lors du jalon 28. Les champs observés confirment qu’il n’a ni propriétaire ni niveau de récursion dans le modèle.
+
+**Décisions techniques prises et pourquoi :**
+- Réutiliser le retour du constructeur secondaire et ses drapeaux plutôt que les remettre artificiellement à zéro. Ne pas traiter une inscription sautée comme un échec si le branchement est conforme à l’état déjà initialisé.
+- S’arrêter à `OSLockMutex` tant que les effets de prise sur le propriétaire et les liens de thread ne sont pas établis. Ne pas le confondre avec le verrou global GHS, déjà modélisé séparément.
+
+**Tests ajoutés/modifiés et ce qu’ils couvrent précisément :**
+- Test synthétique écrit avant l’extension : division non signée, multiplication basse 32 bits, complément du OU et refus explicite d’une division par zéro sans résultat inventé.
+- Banc privé Linux x86‑64 : garde préservé, ordre des inscriptions, arrondi 84→88, pointeur du mutex exact et état commun toujours cohérent. Les cas négatifs du tas et du verrou GHS restent couverts.
+
+**Limites connues / pas encore gérées :**
+- L’appel `OSLockMutex` n’a pas été exécuté. Pas de modèle de prise/libération de ce mutex, d’ordonnanceur, ni de retour complet du troisième constructeur.
+
+**Prochaine étape prévue :**
+- Relever les chemins d’utilisation et de libération du mutex dans cet allocateur. Réutiliser A‑01 pour les champs déjà corroborés et définir les conditions minimales d’une prise sérielle sans inventer la gestion des threads.
+
 ## 2026-12-14 — Le premier segment mémoire et l’objet suivant rendent la main
 
 **Ce qui a été fait :**

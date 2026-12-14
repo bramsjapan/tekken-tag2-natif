@@ -24,3 +24,5 @@ Mise à jour à chaque résultat vérifié ; journal et commandes de reproductio
 **Dernière reprise :** le modèle d’OSInitMutex est désormais branché au banc à raccords explicites. Le suffixe après l’allocation de 1 Mio reste à fermer avant un retour du troisième constructeur.
 
 **Jalon 29 :** deux routines internes supplémentaires rendent la main sur le banc. Continuer la chaîne du troisième constructeur et réduire les raccords explicites. En parallèle, la projection du rapport indépendant doit faciliter la sélection de groupes sans augmenter la limite du traducteur.
+
+**Jalon 30 :** le chemin atteint la première prise d’`OSMutex` dans l’allocateur interne. La prochaine cible est le contrat de prise et de libération sur le parcours sériel, avant tout test de concurrence.

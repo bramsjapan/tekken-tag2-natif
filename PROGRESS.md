@@ -229,3 +229,9 @@ Reproduire : `python3 -B tests/check_link.py -v` ; ajouter `CHECK_WINDOWS=1` pou
 - Le suffixe du segment de 1 Mio exécute les remises à zéro, crée son espace libre initial et remplit ses index. Le banc vérifie les bornes, la taille disponible minorée de l’en-tête, les mots de l’index et le cadre restauré à l’appel suivant du troisième constructeur. La routine suivante enregistre un nouvel objet, utilise deux trampolines vérifiés vers la remise à zéro et le modèle de mutex, puis retourne avec pile et LR restaurés.
 - Les instructions entières nécessaires à ce parcours passent les tests synthétiques ciblés et les 44 tests de régression. Le jeu reste testé sur des fragments raccordés ; le troisième constructeur complet n’est pas encore validé et aucun contenu issu du jeu n’est publié.
 - La mission A‑02 pour Astra vise la taille du rapport indépendant, pas la réécriture du portage : projeter le rapport vers l’interface de traduction existante et prouver la préservation des cibles et de l’empreinte.
+
+## 14 décembre 2026 · Jalon 30 — Première prise de mutex atteinte
+
+- Le retour du constructeur secondaire est suivi jusqu’à l’allocateur interne, avec maintien du garde et vérification de la liste d’objets. La voie déjà initialisée n’exécute pas son inscription réservée à l’entrée à froid : le banc vérifie ce saut.
+- L’allocateur traduit prépare une taille de 84, arrondie à 88 avec alignement 8, et cible le mutex initialisé plus tôt dans la même mémoire. La relocation identifie `coreinit::OSLockMutex`, et la sonde s’arrête devant l’appel. Le propriétaire et le compteur sont encore nuls dans l’état du modèle ; aucune prise n’est simulée.
+- Les nouveaux tests vérifient la division non signée, la multiplication basse, le complément du OU et l’arrêt sur division par zéro. 45 tests passent sur le cloud. Pas de retour complet du troisième constructeur.

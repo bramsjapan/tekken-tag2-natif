@@ -291,6 +291,16 @@ def emit_sparse_functions(funcs: dict[int,bytes], entry: int, permit_dynamic=Tru
                 lines.append(f"  s->r[{d}] = s->ctr;")
             elif (w & 0xfc1fffff) == 0x7c0903a6:
                 lines.append(f"  s->ctr = s->r[{d}];")
+            elif (w & 0xfc0007ff) == 0x7c000396:
+                b=(w>>11)&31
+                lines += [f"  if (!s->r[{b}]) return -15; /* undefined quotient, probe stops */",
+                          f"  s->r[{d}] = s->r[{a}] / s->r[{b}];"]
+            elif (w & 0xfc0007ff) == 0x7c0001d6:
+                b=(w>>11)&31
+                lines.append(f"  s->r[{d}] = s->r[{a}] * s->r[{b}];")
+            elif (w & 0xfc0007ff) == 0x7c0000f8:
+                b=(w>>11)&31
+                lines.append(f"  s->r[{a}] = ~(s->r[{d}] | s->r[{b}]);")
             elif (w & 0xfc00ffff) == 0x7c000034:
                 lines += [f"  u32 bits{i} = s->r[{d}], zeros{i} = 0u;",
                           f"  for (u32 mask=0x80000000u; mask && !(bits{i} & mask); mask>>=1) ++zeros{i};",
