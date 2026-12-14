@@ -143,3 +143,15 @@ Ne pas publier d’artefacts provenant du jeu. Avant de coder, réutiliser les o
 | Dépendances et non-doublon | Aucun RPX ou banc du jeu nécessaire ; Dot poursuit le démarrage via les recettes existantes. Ne pas modifier de translittération pour faire progresser le jeu et ne pas automatiser la relance. |
 
 **Jalon 38 · Côté Dot :** le deuxième passage réutilise l’objet initialisé et revient sans reconstruire ni modifier sa liste. Les prochains appels et le compteur restent côté Dot.
+
+## Mission Atlas B-01 · Tester le tas synthétique sous pression
+
+**État :** périmètre validé, transmis via Bryanfury. **Base :** `b2f774d8bde854a9ee3c2d073a324980b598db7e`. **Branche :** `atlas` uniquement.
+
+| Point | Périmètre |
+| --- | --- |
+| Objectif | Éprouver le modèle sériel `CafeHeapProbe` sans prétendre reproduire le tas de la console. Fragmentation, trous alignés ou inutilisables, saturation des 32 emplacements avec des octets encore libres, puis libération et réallocation au cours d’une séquence déterministe. |
+| Fichier autorisé | Ajouter uniquement `tests/check_heap_stress.py`. Ne modifier ni le modèle, ni des tests existants, ni des bancs privés, ni `main` ou `astra`. |
+| Contrôle indépendant | Vérifier les chevauchements avec un oracle indépendant, par exemple une carte d’occupation octet par octet. `check_heap_probe.py` couvre déjà alignement simple, épuisement, refus et une réutilisation. Distinguer une hypothèse non documentée d’un comportement réellement incorrect. |
+| Livraison | Une PR depuis `atlas` avec commandes, cas couverts, résultats effectivement exécutés et limites. Si un écart est reproduit, laisser la correction du modèle à Dot. Aucun fichier du jeu nécessaire. |
+| Non-doublon | Dot garde le chemin principal du démarrage. Aucun chantier Astra ouvert ne couvre ces tests. B‑02 (mutex) et B‑03 (CR/branches) ne démarrent pas sur cet accord. |

@@ -42,6 +42,12 @@ Cette liste distingue les cas exécutés, les refus intentionnels et les zones n
 
 | `check_probe_diagnostics.py` | C inchangé sans option, égalité d’état/statut avec l’option, PC/catégorie pour arrêt volontaire, chemin non couvert et échec d’un hook borné, restrictions d’accès et de cible conservées. | L’appel est localisé mais pas nécessairement l’erreur interne ; diagnostics non exhaustifs, aucune relance automatique. |
 
+| `check_boot_helpers.py` | `stmw`, drapeaux et branches conditionnelles de retour sur plusieurs comparaisons ; écriture multiple refusée sans écriture partielle si le mappage est trop court. | Petits helpers synthétiques, pas un démarrage complet. |
+| `check_boot_paths.py` | Deux issues du branchement, effets de `addic.` / `addis`, chemin non modélisé signalé et annotation inutilisée refusée. | Ne démontre pas que toutes les branches d’un bloc réel sont couvertes. |
+| `check_constructor_gate.py` | Garde de constructeur, chargement de la cible d’un rappel, borne du mappage, masque circulaire et rejet d’un arrêt non apparié. | Ne valide pas l’appel ni le retour d’un constructeur réel. |
+| `check_entry_prefix.py` | Raccords autorisés du premier bloc, vérification des arguments des imports modélisés, refus des raccordements non déclarés ou inutilisés. | Services synthétiques ; pas de parité Nintendo. |
+| `check_group.py` | Sélection de la fermeture des appels, empreinte du RPX, cibles absentes ou incohérentes, relocalisation non résolue et adresses invalides. | Pas de garantie pour l’ensemble du jeu ou les appels indirects. |
+
 ## Quelle chaîne utilise quel test ?
 
 - `translate.py` est le prototype autonome pour petits blocs linéaires. `verify-leaf.sh` exécute une addition signée immédiate avec débordement sur 32 bits et vérifie les autres registres. Cela **ne valide pas** les fonctions du RPX ni les deux autres instructions reconnues par ce script.
