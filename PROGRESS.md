@@ -1,0 +1,45 @@
+# Tekken Tag Tournament 2 Wii U Edition — portage Windows natif
+
+## 14 décembre 2026 · Jalon 0 — Faisabilité et preuve de traduction
+
+**Verdict : faisable en principe ; compatibilité avec notre dump non démontrée.** Un compilateur PowerPC ne suffit pas : son résultat doit également retrouver les services de la Wii U. Le livrable final visé est un PE x86-64 qui exécute du code traduit avant compilation, sans interpréteur, JIT ni processus Cemu. Une couche de compatibilité écrite pour les API Cafe reste nécessaire ; elle n’implique pas l’émulation du processeur.
+
+### Mesuré sur le fichier original (lecture seule)
+
+- WUA de 15 418 327 795 octets (14,36 Gio). Signature de pied ZArchive, version de format et longueur cohérentes. Index : 410 entrées. Le hachage intégral et tous les fichiers de l’archive n’ont pas été contrôlés.
+- Arborescence unique : `0000000000000000_v0/{code,content,meta}`. L’intitulé du répertoire est générique et **ne donne pas la version du jeu**. Pas de dossier de mise à jour distinct ; `app.xml` indique `0010` en hexadécimal et `meta.xml` indique 16 en décimal. Les métadonnées déclarent donc v16 ; elles ne certifient pas que chaque ressource correspond à une référence officielle.
+- `meta.xml` : région `00000004` (Europe), produit `WUP-P-AKNP`, identifiant de titre `000500001010F800`. Le suffixe « Rev 1 » est dans le nom du fichier, pas dans la mesure de version interne.
+- `cos.xml` désigne `Tekken.rpx`. Ce dernier mesure 62 966 080 octets ; SHA-256 `fc0270465d384386f67804e48716e30bfbe85a5a1004e3a6bfe3ac75f9de5019`.
+- ELF32 big-endian Wii U, type 0xFE01, machine PowerPC (20), entrée 0x08966B7C. 34 sections ; `.text` (décompressée) : 119 076 912 octets. 1 803 220 entrées de relocation et 1 210 037 entrées dans la table des symboles ; **ce ne sont pas des nombres de fonctions**. Aucun code du jeu exécuté.
+- 19 sections d’import identifiées, couvrant 16 modules distincts : `coreinit`, `proc_ui`, `nlibcurl`, `nsysnet`, `gx2`, `snd_core`, `dmae`, `nn_save`, `nn_act`, `vpad`, `nn_fp`, `nn_ac`, `nn_acp`, `padscore`, `nn_ndm`, `snd_user`. C’est un inventaire **statique par module**, pas un inventaire des appels dynamiques, fonctions ou objets importés.
+
+### Outils : revue de sélection, aucun portage tiers exécuté
+
+| Source | Décision |
+|---|---|
+| [Exzap/ZArchive](https://github.com/Exzap/ZArchive) | Structures et lecteur examinés pour vérifier les offsets, le pied et les blocs. Notre sonde en lecture seule utilise Node/zlib déjà présent, aucun exécutable de ce dépôt installé. |
+| [nWiiURecomp](https://github.com/BlackLineInteractive/nWiiURecomp) | Candidat Wii U le plus direct à auditer : analyse RPX/RPL, PowerPC → C++ et couche Cafe. GPL-3.0 déclarée. Leur propre jalon indique un démarrage coopératif Zelda, pas une validation Tekken. Pour un exécutable sans Cemu, évaluer uniquement la traduction et la couche autonome, pas l’hôte dérivé de Cemu. |
+| [ZeldaWWHDRecomp](https://github.com/ZeldaWWHDRecomp/ZeldaWWHDRecomp) | Référence d’architecture Wii U, MPL-2.0 pour le projet principal : C généré, API Cafe implémentées et rendu Vulkan/Metal. Codes, profils et adresses spécifiques à Zelda ne sont pas des profils Tekken. Pas de binaire ni de code importé. |
+| [XenonRecomp](https://github.com/hedge-dev/XenonRecomp) | Outil PowerPC intéressant pour la méthode, mais vise le format XEX et l’ABI Xbox 360. Pas de voie directe vers RPX/Cafe. |
+| [wut](https://github.com/devkitPro/wut) | À auditer comme référence de signatures/structures Cafe, pas comme recompilateur hôte. |
+
+Avant exécution d’un outil tiers : choisir un commit et vérifier sa licence et celle de ses dépendances, examiner les scripts, CMake, téléchargements et sous-modules à ce commit ; compiler en espace isolé sans secrets ni jeu, en coupant l’accès réseau pendant la compilation si possible, puis tester d’abord sur un cas synthétique. Le présent filtrage documentaire n’est pas cet audit intégral. Golden Fist Launcher et portages précompilés exclus.
+
+### Prototype indépendant : ce qui passe
+
+- La chaîne synthétique traduit `lwz/addi/add/blr` vers du C, puis le compile. Le code est généré **avant** exécution ; pas de décodeur d’instructions dans le binaire.
+- Sur Linux x86-64 : calcul attendu vérifié, y compris lecture big-endian et immédiat négatif ; quatre accès mémoire non pris en charge sont rejetés ; opcode inconnu rejeté avant compilation.
+- La même source a produit un fichier PE32+ x86-64 avec ABI Microsoft sur le cloud. Inspection statique réussie ; **pas d’exécution sur Windows**. Ce fichier ne contient et ne lance pas Tekken.
+- L’archive du jeu, le RPX et les ressources n’ont pas été copiés vers le cloud. Espace libre mesuré sur le cloud : 9,3 Gio. Garder les données sur le PC ; le dépôt source, s’il est créé, n’inclut que notre code, nos tests et les notes/empreintes.
+
+### Prochains jalons, dans l’ordre
+
+1. **Cartographie RPX** : classer les relocations par type, distinguer fonctions/objets/imports et résoudre un sous-ensemble de symboles ; valider en lecture seule sur le SHA-256 connu. Vérifier les sauts calculés et tables de sélection ; ne pas supposer que chaque entrée symbole est une fonction.
+2. **Première fonction réelle vérifiable** : isoler une petite routine déterministe sans dépendance système. Ajouter branchements, registres CR/LR/CTR et adressage à la demande ; comparer registres et mémoire avec une spécification ou une référence indépendante sur des vecteurs connus. Refuser toute instruction non prise en charge.
+3. **Démarrage sans rendu** : appliquer relocations, établir ABI Cafe (pile, mémoire big-endian, zones de données, TLS et callbacks). Implémenter les services de journal, temps, fichiers et threads. Journaliser et arrêter explicitement sur un import inconnu ; ne pas masquer les retours système.
+4. **Programme Windows progressif** : tester notre PE sur Windows isolé, puis premier rendu via une couche GX2 → Vulkan (surfaces, textures, shaders, synchronisation) ; audio `snd_core/snd_user` via un backend hôte et commandes `vpad/padscore` via manettes Windows. Progression : premier rendu, menu, son et manette, combat local, sauvegarde. Services réseau à traiter séparément, sans contact avec les services d’origine durant les premiers tests.
+5. **Stockage** : petites extractions ciblées/résumés, compilation par modules. Les ressources et bibliothèques d’origine doivent rester locales ; aucun push de WUA/RPX ou de ressources. Les tests GPU et de jeu complet nécessiteront un environnement Windows adapté.
+
+### Reproduire sans le jeu
+
+Sur Linux : `sh verify.sh`. Pour compiler et inspecter aussi le PE de test avec GCC et GNU ld prenant en charge `i386pep` : `sh verify.sh --windows`. La sonde séparée : `node inspect-wua.cjs "chemin/jeu.wua"` (Node 24 dans la vérification). La sonde est limitée au format et à la structure de ce dump, ne s’exécute pas sur le jeu et n’écrit aucun fichier.

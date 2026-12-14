@@ -1,0 +1,14 @@
+/build/
+/local/
+/private/
+__pycache__/
+*.wua
+*.rpx
+*.rpl
+*.wud
+*.wux
+*.wup
+*.wua.*
+/content/
+/code/
+/meta/
