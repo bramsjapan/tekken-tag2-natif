@@ -1,5 +1,23 @@
 # Journal de sessions — Tekken Tag Tournament 2 natif
 
+## 2026-12-14 — Le démarrage à froid atteint un second bloc d’initialisation
+
+**Ce qui a été fait :**
+- À partir des compteurs d’origine, les deux fragments exécutés après libération choisissent le chemin d’initialisation. Ils écrivent leur pointeur dans un état local et se dirigent vers le même sous-programme. Celui-ci prépare l’appel suivant avec r3 = 4 ; le sens de cette valeur n’est pas encore prouvé.
+- Le prochain sous-programme consulte un garde initial à zéro, le met à un et prépare un nouvel appel interne. Avec le garde déjà posé dans le banc, il ne prend pas cet appel et prépare un autre chemin.
+
+**Décisions techniques prises et pourquoi :**
+- Utiliser les vraies valeurs d’origine pour le chemin froid ; tester le chemin chaud avec des entrées explicitement modifiées. Arrêter la sonde avant les appels inconnus, sans substituer un faux résultat.
+
+**Tests ajoutés/modifiés et ce qu’ils couvrent précisément :**
+- Bancs privés Linux x86‑64 : sélection des deux branches, adresses et écritures attendues, restauration de la pile et des registres du chemin chaud jusqu’avant le retour, puis état et arguments observés avant les deux appels suivant le garde. Les bancs sont raccordés par points de contrôle explicites. Le traducteur public n’a pas changé.
+
+**Limites connues / pas encore gérées :**
+- Le troisième constructeur ne revient pas encore via la boucle réelle. Les nouveaux appels et le rôle du second bloc d’initialisation ne sont pas validés. Aucune donnée ni code issu du jeu publié.
+
+**Prochaine étape prévue :**
+- Suivre le premier appel froid sélectionné par le garde, puis vérifier les dépendances avant de revenir vers le troisième constructeur.
+
 ## 2026-12-14 — Modèle borné du verrou pour le banc de démarrage
 
 **Ce qui a été fait :**

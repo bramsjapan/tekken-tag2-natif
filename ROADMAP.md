@@ -13,7 +13,7 @@ Mise à jour à chaque résultat vérifié ; journal et commandes de reproductio
 | 7. Jouer un combat local | ⬜ | Combat jouable et stable, commandes et audio, puis sauvegarde et rechargement. Finitions et régressions. |
 | 8. Livrer un EXE natif Windows x64 | ⬜ | Exécution réellement vérifiée sous Windows, procédure reproductible à partir d’un dump local, puis Setup.exe, sans inclusion du jeu ni émulateur requis. |
 
-**En cours sur le cloud :** tracer le chemin froid après libération. Le modèle sériel du verrou est testé sur des relais isolés, pas encore dans la boucle ; lier le quatrième uniquement après le retour du troisième. Élargir la couverture du traducteur sur les instructions effectivement rencontrées. Le fichier d’origine et les résultats contenant du code du jeu ne sont pas dans le dépôt.
+**En cours sur le cloud :** suivre le nouvel appel froid sélectionné après la libération. Le modèle sériel du verrou est testé sur des relais isolés, pas encore dans la boucle ; ne lier le quatrième qu’après le retour du troisième. Élargir la couverture du traducteur sur les instructions effectivement rencontrées. Le fichier d’origine et les résultats contenant du code du jeu ne sont pas dans le dépôt.
 
 ## Risques à traiter avant de promettre un démarrage complet
 
