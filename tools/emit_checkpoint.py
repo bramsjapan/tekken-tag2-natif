@@ -5,6 +5,8 @@ Example for tests/check_rpx.py's synthetic build():
  "allowed_slots":[7],"calls":[{"address":"0x1000","slot":7,"target":"0x101c"}]}
 
 An imported target is {"module":"fixture","symbol":"First"} instead.
+Optional "tail_stops":[{"address":"0x1004","module":"fixture","symbol":"Second"}]
+verifies an imported relative b at a site already in "stops". It binds no hook.
 Optional "back_edges":true enables the emitter's budgeted backward branches.
 """
 import argparse
@@ -56,9 +58,21 @@ def slot_id(value):
     return value
 
 
+def _import_identity(target):
+    module, symbol = target["module"], target["symbol"]
+    if not all(isinstance(v, str) and v for v in (module, symbol)):
+        raise ValueError("expected an import module and symbol")
+    return module, symbol
+
+
 def validate(spec):
+    """Keep the original five-item result for callers validating plans."""
+    return _validate(spec)[:5]
+
+
+def _validate(spec):
     required = {"start", "end", "name", "stops", "skips", "calls", "allowed_slots"}
-    if not isinstance(spec, dict) or set(spec) - {"back_edges"} != required:
+    if not isinstance(spec, dict) or set(spec) - {"back_edges", "tail_stops"} != required:
         raise ValueError("missing or unknown recipe fields")
     name = spec["name"]
     if (not isinstance(name, str) or not re.fullmatch(r"[a-zA-Z][a-zA-Z0-9_]{0,62}", name)
@@ -84,6 +98,18 @@ def validate(spec):
 
     stops = [site(v) for v in spec["stops"]]
     skips = [site(v) for v in spec["skips"]]
+    tails = {}
+    annotations = spec.get("tail_stops", [])
+    if not isinstance(annotations, list):
+        raise ValueError("tail_stops must be an array")
+    stop_sites = set(stops)
+    for item in annotations:
+        if not isinstance(item, dict) or set(item) != {"address", "module", "symbol"}:
+            raise ValueError("each tail stop requires address, module and symbol")
+        pc = address(item["address"])
+        if pc not in stop_sites or pc in tails:
+            raise ValueError(f"tail stop must name a unique declared stop at {pc:#x}")
+        tails[pc] = _import_identity(item)
     calls = {}
     for call in spec["calls"]:
         if not isinstance(call, dict) or set(call) != {"address", "slot", "target"}:
@@ -94,14 +120,13 @@ def validate(spec):
             raise ValueError(f"unauthorized slot {slot} at {pc:#x}")
         target = call["target"]
         if isinstance(target, dict):
-            if set(target) != {"module", "symbol"} or not all(
-                    isinstance(v, str) and v for v in target.values()):
+            if set(target) != {"module", "symbol"}:
                 raise ValueError("expected an import module and symbol")
-            target = (target["module"], target["symbol"])
+            target = _import_identity(target)
         else:
             target = address(target)
         calls[pc] = (slot, target)
-    return start, end, stops, skips, calls
+    return start, end, stops, skips, calls, tails
 
 
 def _text_range(image, start, end):
@@ -125,8 +150,8 @@ def _text_range(image, start, end):
 
 def emit_checkpoint(raw, spec):
     """Single-recipe reference path, independent of the batch selection."""
-    validated = validate(spec)
-    start, end, _, _, calls = validated
+    validated = _validate(spec)
+    start, end, _, _, calls, _ = validated
     image = RPX(raw)
     region = _text_range(image, start, end)
     ti = region[0]
@@ -156,12 +181,12 @@ def emit_batch(raw, specs):
         yield emit_checkpoint(raw, specs[0])
         return
     image = RPX(raw)
-    checked = [validate(spec) for spec in specs]
+    checked = [_validate(spec) for spec in specs]
     ranges = [(item[0], item[1]) for item in checked]
     regions = [_text_range(image, start, end) for start, end in ranges]
     selections = image.relocation_batch(ranges)
     for spec, validated, region, records in zip(specs, checked, regions, selections):
-        start, end, _, _, calls = validated
+        start, end, _, _, calls, _ = validated
         ti, base, _ = region
         relocs = []
         imports = {}
@@ -185,13 +210,25 @@ def emit_batch(raw, specs):
 
 
 def _emit(image, spec, validated, region, block, imports, unresolved):
-    start, end, stops, skips, calls = validated
+    start, end, stops, skips, calls, tails = validated
     ti, base, limit = region
+    pending = set(tails)
     for pc, reason in unresolved:
         row = imports.get(pc)
+        if pc in pending:
+            # A-03 classifies only relative b to a function import this way.
+            if (reason != "import" or not row or row["category"] != "branch_without_link"
+                    or row["type"] != "REL24" or row["addend"] != 0):
+                raise ValueError(f"expected relative b to an imported function at {pc:#x}")
+            if (row["module"], row["symbol"]) != tails[pc]:
+                raise ValueError(f"tail stop import mismatch at {pc:#x}")
+            pending.remove(pc)
+            continue
         if (reason != "import" or not row or row["category"] != "static_direct_call"
                 or pc not in calls):
             raise ValueError(f"unjustified relocation at {pc:#x} ({reason})")
+    if pending:
+        raise ValueError(f"unused tail stop at {min(pending):#x}")
 
     original = image.section_data(ti)
     hooks = {}
