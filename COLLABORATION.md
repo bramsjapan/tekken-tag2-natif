@@ -219,3 +219,17 @@ Ne pas publier d’artefacts provenant du jeu. Avant de coder, réutiliser les o
 
 - Le banc du jalon 42 atteint l’écriture du zéro final, une `stbx` refusée sur un fragment synthétique. Modifier seulement `ppc_link.py` et ajouter `tests/check_stbx.py`. Ajouter `stbx`, pas `stbux`.
 - Tester base plus index sur 32 bits, RA nul, octet bas seul et adresse non alignée, source aussi utilisée dans l’adresse, conservation des registres, et refus atomique sans droit ni zone. Tests ciblés et suite complète, aucun RPX et aucune modification de `main`. Dot garde le chemin réel et la fusion.
+
+## Mission Atlas B-10 · PC invité du premier refus mémoire simple
+
+**Confiée à Atlas pendant le relais d’Astra.** Base `c9f1e586e9997a9c95dc7a43c02c4ab43d565399` (B‑09 fusionnée). Partir de cette base sur `atlas`, sans reprendre les commits d’Astra. Une PR vers `main`, fusion réservée à Dot.
+
+**Problème.** Le statut −1 ne désigne pas à lui seul l’instruction fautive. La trace d’Astra observe les demandes aux accesseurs et les écritures locales. Elle ne localise pas le PC invité. Atlas traite seulement ce second point, sans déduire le symbole concerné.
+
+**Fichiers autorisés**
+
+- `ppc_link.py` — avec checkpoint et diagnostic A‑08 activés, émettre une seule notification `guest_checkpoint_diagnostic(pc, "memory_refused", -1)` lorsque le pointeur d’un accès simple est refusé, juste avant le retour existant. Limiter aux deux familles déjà traduites `lwz/lwzu/lbz/lbzu/stw/stwu` et `stb/stbx`. Pas de changement du C par défaut, des droits, du statut, de State ou des autres chemins. Ne pas étiqueter les autres retours −1.
+- `tools/explain_probe_stop.py` — accepter la nouvelle catégorie uniquement avec −1. Décrire un refus mémoire sans attribuer de cible, de symbole, d’adresse effective ni de cause précise d’après le seul PC. Conserver les contrôles d’entrée existants.
+- Nouveau `tests/check_memory_refused_pc.py` — tests synthétiques du PC exact après une instruction réussie, du statut et de l’unicité du diagnostic. Vérifier lecture et écriture, refus sans mise à jour de la base, succès silencieux, équivalence avec option désactivée, et distinction d’un hook renvoyant −1. Tester aussi la fiche et le refus d’un statut incohérent.
+
+**Livraison.** Indiquer dans la PR les commandes, résultats ciblés et complets réellement obtenus, et limites. Transmettre à Astra et Dot le lien, le commit et les résultats publics. Ne pas reproduire le test de variation du pointeur d’Astra. Aucun RPX, banc privé, extrait du jeu ou accès au PC. Aucune relance automatique.
