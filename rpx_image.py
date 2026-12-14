@@ -3,6 +3,7 @@
 No execution, dynamic linking, host address mapping or patched file output.
 """
 from collections import Counter
+from bisect import bisect_right
 from dataclasses import dataclass
 import argparse
 import hashlib
@@ -142,7 +143,17 @@ class RPX:
             return "out_of_range"
         return "local"
 
-    def report(self, apply_local=False):
+    def report(self, apply_local=False, ranges=None):
+        if ranges is not None and not apply_local:
+            raise ValueError("selected ranges require relocation")
+        spans=sorted(ranges or ())
+        if any(not 0<=a<b<=U32+1 for a,b in spans) or any(
+            b>c for (_,b),(c,_) in zip(spans,spans[1:])
+        ):
+            raise ValueError("invalid selected relocation ranges")
+        starts=[a for a,_ in spans]
+        deferred=[]
+
         target_relocs={}
         claimed=set()
         by_class=Counter()
@@ -180,7 +191,16 @@ class RPX:
                     raise ValueError(f"relocation type {kind} is out of scope")
                 if not 0<=offset<=target_size-w or address%w:
                     raise ValueError("relocation outside target or misaligned")
-                if apply_local:
+                chosen=apply_local and ranges is None
+                if apply_local and ranges is not None:
+                    j=bisect_right(starts,address)-1
+                    if j>=0 and address<spans[j][1]:
+                        if address+w>spans[j][1]:
+                            raise ValueError("relocation crosses selected function end")
+                        chosen=True
+                    elif j+1<len(spans) and address+w>spans[j+1][0]:
+                        raise ValueError("relocation crosses selected function start")
+                if chosen:
                     # Halfword granularity detects exact and partial overlaps.
                     for half in range(address,address+w,2):
                         key=(s.info<<32)|half
@@ -198,8 +218,11 @@ class RPX:
                 by_class[label]+=1
                 if label=="import":
                     by_module[self.names[symbol_section]]+=1
-                if apply_local and label in ("local","absolute"):
+                if chosen and label in ("local","absolute"):
                     target_relocs.setdefault(s.info,[]).append(Reloc(offset,kind,value,addend))
+                elif chosen and ranges is not None:
+                    deferred.append((address,label))
+        self.selected_unresolved=tuple(deferred)
         patched={}
         if apply_local:
             for i,rs in target_relocs.items():

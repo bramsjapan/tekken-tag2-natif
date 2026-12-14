@@ -53,17 +53,30 @@ def apply_relocations(section: bytes, base: int, relocs) -> bytes:
 
 def emit_calls(section: bytes, base: int, funcs: dict[int, int], entry: int) -> str:
     """Emit C for explicit, nonrecursive function ranges with statically resolved BL."""
-    if entry not in funcs or not 0 <= base <= U32 or base % 4 or base + len(section) > U32 + 1:
-        raise ValueError("invalid entry or section")
-    if len(funcs) > 256 or len(section) > 65536:
+    if not 0 <= base <= U32 or base % 4 or base + len(section) > U32 + 1:
+        raise ValueError("invalid guest section")
+    if len(section) > 65536 or len(funcs) > 256:
         raise ValueError("outside prototype size limit")
-    prev_end = base
+    if any(not base <= addr or size < 4 or addr+size > base+len(section)
+           for addr,size in funcs.items()):
+        raise ValueError("function outside section")
+    sparse = {addr: section[addr-base:addr-base+size] for addr,size in funcs.items()}
+    return emit_sparse_functions(sparse,entry)
+
+def emit_sparse_functions(funcs: dict[int,bytes], entry: int, permit_dynamic=True) -> str:
+    """Emit C without copying the address gaps between selected functions."""
+    if entry not in funcs or len(funcs) > 256 or sum(map(len,funcs.values())) > 65536:
+        raise ValueError("invalid entry or outside prototype size limit")
+    prev_end = 0
     bodies, edges, dynamic = {}, {}, set()
-    for start, nbytes in sorted(funcs.items()):
-        if start < prev_end or start % 4 or nbytes < 4 or nbytes % 4 or start + nbytes > base + len(section):
+    for start, data in sorted(funcs.items()):
+        nbytes=len(data)
+        if start < prev_end or start % 4 or nbytes < 4 or nbytes % 4 or start+nbytes > U32+1:
             raise ValueError("invalid or overlapping function range")
-        prev_end = start + nbytes
-        insns = [w for w, in struct.iter_unpack(">I", section[start-base:prev_end-base])]
+        prev_end = start+nbytes
+        insns = [w for w, in struct.iter_unpack(">I",data)]
+        if not permit_dynamic and any(w in (BCTR,BCTRL) for w in insns):
+            raise ValueError(f"unresolved indirect closure in function {start:08x}")
         if insns[-1] not in (BLR,BCTR) or any(w in (BLR,BCTR) for w in insns[:-1]):
             raise ValueError("only a final BLR or BCTR is supported")
         # A local branch can target any instruction boundary, including the final BLR.
