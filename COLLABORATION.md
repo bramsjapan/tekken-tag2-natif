@@ -16,6 +16,24 @@ La boucle originale exécute ses deux premiers constructeurs sur le banc Linux x
 
 **Blocage actuel :** le contrat d’OSInitMutex reste à vérifier. Le verrou GHS sériel est vérifié sur fragments raccordés, sans parité Wii U établie ni retour complet. [Le code source de decaf](https://github.com/decaf-emu/decaf-emu/blob/master/src/libdecaf/src/cafe/libraries/coreinit/coreinit_ghs.cpp) utilise un verrou global sans paramètre ; observer r3 = 2 à cet endroit ne prouve pas qu’il s’agit d’un argument. L’absence de preuve ne doit pas être compensée par un faux succès.
 
+## Mission Astra A-01 · Contrat d’`OSInitMutex`
+
+**État :** prête; Bryanfury transmet la demande. **Base :** `0b9b96c7b065658564907b2a0f56c2bb6130113f` (jalon 26), ou une branche descendante qui contient ce commit. **Branche :** `astra` uniquement.
+
+| Point | Périmètre |
+| --- | --- |
+| Objectif exact | Établir le contrat minimal d’`OSInitMutex` sur Cafe OS : signature, taille et alignement d’`OSMutex`, offsets et taille des champs, valeur de chacun après l’appel, traitement de la file d’attente et des champs réservés. Distinguer `OSInitMutex` d’`OSInitMutexEx` si la seconde éclaire la première. |
+| Fichier à livrer | Une note `docs/astra/osinitmutex.md`, dans la branche `astra`. Lire `COLLABORATION.md`, `JOURNAL-IA.md` et `PROGRESS.md` comme contexte. Ne pas modifier ces fichiers ni `ROADMAP.md`, le traducteur, les modèles, les tests existants ou `main`. |
+| Déjà fait | Relocation RPX vérifiée : l’appel atteint bien `coreinit::OSInitMutex`. Le banc privé atteint l’appel après la vraie boucle des quatre objets, vérifie le pointeur invité transmis et s’arrête avant exécution. La recherche précédente concernait le **verrou GHS**, pas ce mutex : elle ne doit pas être répétée ni réutilisée comme preuve de sa disposition. Aucun faux retour ni modèle de mutex intégré. |
+| Confirmé / incertain | Le nom, le chemin atteint et l’adresse d’argument sont confirmés pour ce jeu. Disposition, largeur, valeurs exactes, règles de la file et octets éventuellement laissés intacts restent non vérifiés. Une déclaration de structure seule ne suffit pas à prouver les écritures de Nintendo. |
+| Résultat et critères | Tableau offsets/largeurs/valeurs, avec source primaire ou implémentation indépendante pour chaque affirmation plutôt qu’un lien général ; épingler versions et passages. Recouper si possible les déclarations WUT et une autre implémentation documentée, identifier les divergences et les inconnues, et proposer un cas synthétique avec tampons sentinelles avant/après, valeurs initiales et contrôle des limites. Ne pas inventer d’état attendu quand la source ne le démontre pas. Pas de code requis. |
+| Bancs privés | Aucune dépendance nécessaire pour la note. Les données du jeu et les bancs restent privés ; Dot vérifiera ensuite la correspondance avec le chemin Tekken. Pas de dump, de binaire ou de fichier propriétaire requis. |
+| Non-doublon | Dot garde la recompilation et suit les instructions après l’import sans le simuler. Astra ne trace pas le constructeur et n’implémente pas ce mutex. Une seule note ou PR, pas de réanalyse générale des jalons 1–26. |
+
+### Vérifications communes
+
+Ne pas publier d’artefacts provenant du jeu. Avant de coder, réutiliser les outils et tests existants ; écrire d’abord le test ciblé et constater l’échec. Distinguer hypothèse, test isolé et exécution intégrée. Documenter une piste abandonnée, son échec et la raison de ne pas la répéter. Dot relit la provenance, les hypothèses et les tests avant toute intégration.
+
 ## Règles de travail
 
 - Astra peut créer `astra` depuis `main` si la branche n’existe pas, puis y déposer une note courte avec sources, conclusions, incertitudes et critères de test. Pour demander l’intégration : ouvrir une PR `astra` → `main` ou transmettre le lien à Bryanfury. Dot n’écrit pas sur `astra` et ne reprend pas une tâche qui lui est attribuée.
