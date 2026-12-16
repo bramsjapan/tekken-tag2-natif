@@ -1,4 +1,4 @@
-name: Tests synthétiques Windows
+name: Tests synthétiques Windows et Linux
 'on':
   push:
     branches: ['ci/windows-pr20-77849a0']
@@ -7,6 +7,40 @@ name: Tests synthétiques Windows
 permissions:
   contents: read
 jobs:
+  linux:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        compiler: [gcc, clang]
+    env:
+      CC: ${{ matrix.compiler }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          ref: 77849a0a453d84f67e52a2cf2b25c4368b4b0274
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Vérifier les outils et lancer la suite synthétique complète
+        shell: bash
+        run: |
+          set -eu
+          "$CC" --version
+          for tool in cmake ninja ld llvm-objdump; do
+            if command -v "$tool"; then "$tool" --version | head -n 1; fi
+          done
+          if [ "$CC" = gcc ]; then export CHECK_WINDOWS=1; fi
+          python -B - <<'PY'
+          import unittest, sys
+          suite = unittest.defaultTestLoader.discover('tests', pattern='check_*.py')
+          count = suite.countTestCases()
+          print(f'{count} tests détectés', flush=True)
+          result = unittest.TextTestRunner(verbosity=2).run(suite)
+          sys.exit(0 if count >= 167 and result.wasSuccessful() and not result.skipped else 1)
+          PY
   windows:
     runs-on: windows-2022
     timeout-minutes: 10
