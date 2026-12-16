@@ -1,0 +1,44 @@
+name: Tests synthétiques Windows
+'on':
+  push:
+    branches: ['ci/windows-pr20-77849a0']
+    paths: ['.github/workflows/tests-windows.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  windows:
+    runs-on: windows-2022
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          ref: 77849a0a453d84f67e52a2cf2b25c4368b4b0274
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Exécuter les 38 tests, dont deux compilations C
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $env:CC = (Get-Command gcc.exe -ErrorAction Stop).Source
+          & $env:CC --version
+          # Le test GCC utilise le démarrage standard du runtime C.
+          # Le point d'entrée PE autonome est réservé au test sans runtime.
+          @'
+          from pathlib import Path
+          import sys, unittest
+          harness = Path('tests/check_link_harness.c')
+          source = harness.read_text(encoding='utf-8')
+          assert source.count('#ifdef _WIN32') == 1 and 'int main(void)' in source
+          harness.write_text(source.replace('#ifdef _WIN32', '#if 0'), encoding='utf-8')
+          sys.path.insert(0, 'tests')
+          modules = ('check_bctrl_stop check_emit_checkpoint check_group '
+                     'check_import_sites check_project_analysis_manifest check_rpx')
+          suite = unittest.defaultTestLoader.loadTestsFromNames(modules.split())
+          assert suite.countTestCases() == 38, suite.countTestCases()
+          result = unittest.TextTestRunner(verbosity=2).run(suite)
+          sys.exit(0 if result.wasSuccessful() and not result.skipped else 1)
+          '@ | python -B -
+          exit $LASTEXITCODE
