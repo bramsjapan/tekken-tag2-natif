@@ -1,0 +1,44 @@
+name: Compatibilité Golden Fist sans jeu
+'on':
+  push:
+    branches: ['ci/windows-pr20-77849a0']
+    paths: ['.github/workflows/golden-fist-check.yml']
+  workflow_dispatch:
+permissions: {}
+jobs:
+  public-tools:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - name: Lire seulement les outils publics de Petexy à révision fixe
+        uses: actions/checkout@v4
+        with:
+          repository: Petexy/Golden-Fist-Launcher
+          ref: 7cb41fd8b50e68cb4034fdf22971927e1b1414aa
+          persist-credentials: false
+          sparse-checkout: |
+            recomp
+            runtime/include
+            runtime/src
+            tests
+      - name: Construire les trois outils sans RPX ni lanceur
+        run: |
+          set -eu
+          cat > CMakeLists.txt <<'CMAKE'
+          cmake_minimum_required(VERSION 3.22)
+          project(public_tool_check LANGUAGES CXX)
+          add_subdirectory(recomp)
+          CMAKE
+          cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_CXX_COMPILER=clang++
+          cmake --build build --parallel 2 --target cafe-recomp cafe-census cafe-semgen
+          status=0
+          build/recomp/cafe-recomp > usage.txt 2>&1 || status=$?
+          test "$status" = 2
+          grep -i 'usage:' usage.txt
+      - name: Tester la mémoire partagée sur des données synthétiques
+        run: |
+          set -eu
+          clang++ -std=c++20 -pthread -O2 -march=x86-64-v3 -Wno-unused-label -Iruntime/include tests/memory_model_test.cpp -o build/model
+          clang++ -std=c++20 -O2 -Iruntime/src tests/memory_keeper_test.cpp -o build/keeper
+          timeout 30s build/model
+          timeout 30s build/keeper
