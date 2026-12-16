@@ -52,7 +52,10 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - name: Exécuter les 38 tests, dont deux compilations C
+      - name: Construire et exécuter le PE x64 autonome
+        run: python -B tools/windows_smoke.py --run
+      - name: Tester la pile, la mémoire et toute la suite compatible Windows
+        if: ${{ !cancelled() }}
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
@@ -67,12 +70,22 @@ jobs:
           source = harness.read_text(encoding='utf-8')
           assert source.count('#ifdef _WIN32') == 1 and 'int main(void)' in source
           harness.write_text(source.replace('#ifdef _WIN32', '#if 0'), encoding='utf-8')
+          # Décharger les DLL de test avant le nettoyage des dossiers temporaires.
+          for module, attribute in [('check_heap_stress', 'probe'), ('check_cr_matrix', 'native')]:
+              path = Path('tests', module + '.py')
+              code = path.read_text(encoding='utf-8')
+              line = f'cls.{attribute} = ctypes.CDLL(str(library))'
+              assert code.count(line) == 1
+              code = code.replace('with_suffix(".so")', 'with_suffix(".dll")').replace('"-fPIC", ', '')
+              code = code.replace(line, line + f'\n        cls.addClassCleanup(__import__("_ctypes").FreeLibrary, cls.{attribute}._handle)')
+              path.write_text(code, encoding='utf-8')
           sys.path.insert(0, 'tests')
-          modules = ('check_bctrl_stop check_emit_checkpoint check_group '
-                     'check_import_sites check_project_analysis_manifest check_rpx')
-          suite = unittest.defaultTestLoader.loadTestsFromNames(modules.split())
-          assert suite.countTestCases() == 38, suite.countTestCases()
+          suite = unittest.defaultTestLoader.discover('tests', pattern='check_*.py')
+          assert suite.countTestCases() == 167, suite.countTestCases()
           result = unittest.TextTestRunner(verbosity=2).run(suite)
-          sys.exit(0 if result.wasSuccessful() and not result.skipped else 1)
+          allowed = {'test_only_the_fresh_output_is_invoked', 'test_link_to_existing_file_never_runs',
+                     'test_two_blocks_real_cli', 'test_nonzero_harness'}
+          skipped = {case.id().split('.')[-1] for case, reason in result.skipped}
+          sys.exit(0 if result.wasSuccessful() and skipped <= allowed and result.testsRun - len(result.skipped) >= 163 else 1)
           '@ | python -B -
           exit $LASTEXITCODE
