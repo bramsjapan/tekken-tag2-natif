@@ -1,5 +1,6 @@
 """B-04: stop before a verified imported b, without binding a service."""
 import json
+import os
 from pathlib import Path
 import struct
 import subprocess
@@ -66,7 +67,18 @@ int main(void) {
     return 0;
 }
 """, encoding="utf-8")
-            probe.run_probe(rpx, plan)
+            if sys.platform == "win32":
+                # Compile only this test's fixed synthetic fixture; the general
+                # native probe remains Linux-only and checks for ELF images.
+                sources, harness = probe.generate(rpx, plan, root)
+                exe = root / "tail-check.exe"
+                subprocess.run([os.environ.get("CC", "gcc"), "-std=c11", "-O2",
+                                "-Wall", "-Wextra", "-I", str(probe.ROOT),
+                                *map(str, sources), str(harness), "-o", str(exe)],
+                               check=True, timeout=120)
+                subprocess.run([str(exe)], check=True, timeout=10)
+            else:
+                probe.run_probe(rpx, plan)
 
     def test_annotation_is_local_to_recipe(self):
         raw = fixture()
@@ -78,7 +90,8 @@ int main(void) {
         for specs in ([good, bad], [bad, good]):
             with tempfile.TemporaryDirectory() as tmp:
                 rpx, plan = plan_at(Path(tmp), raw, specs)
-                with patch.object(probe.subprocess, "run") as run:
+                with patch.object(probe.sys, "platform", "linux"), \
+                        patch.object(probe.subprocess, "run") as run:
                     with self.assertRaisesRegex(probe.ProbeError, "unjustified relocation"):
                         probe.run_probe(rpx, plan)
                     run.assert_not_called()
