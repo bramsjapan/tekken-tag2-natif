@@ -6,39 +6,56 @@ name: Compatibilité Golden Fist sans jeu
   workflow_dispatch:
 permissions: {}
 jobs:
-  public-tools:
+  linux-runtime:
     runs-on: ubuntu-24.04
-    timeout-minutes: 8
+    timeout-minutes: 18
     steps:
-      - name: Lire seulement les outils publics de Petexy à révision fixe
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
         with:
           repository: Petexy/Golden-Fist-Launcher
           ref: 7cb41fd8b50e68cb4034fdf22971927e1b1414aa
           persist-credentials: false
-          sparse-checkout: |
-            recomp
-            runtime/include
-            runtime/src
-            tests
-      - name: Construire les trois outils sans RPX ni lanceur
+      - name: Préparer les bibliothèques publiques et compiler les composants Linux
         run: |
           set -eu
-          cat > CMakeLists.txt <<'CMAKE'
-          cmake_minimum_required(VERSION 3.22)
-          project(public_tool_check LANGUAGES CXX)
-          add_subdirectory(recomp)
-          CMAKE
-          cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_CXX_COMPILER=clang++
-          cmake --build build --parallel 2 --target cafe-recomp cafe-census cafe-semgen
-          status=0
-          build/recomp/cafe-recomp > usage.txt 2>&1 || status=$?
-          test "$status" = 2
-          grep -i 'usage:' usage.txt
-      - name: Tester la mémoire partagée sur des données synthétiques
+          python3 tools/setup_deps.py
+          docker run --rm -v "$PWD:/src:ro" archlinux:base-devel bash -euc '
+            pacman -Syu --noconfirm --needed clang cmake ninja python sdl3 shaderc vulkan-headers vulkan-icd-loader openssl zstd zlib
+            cp -r /src /project && cd /project
+            cmake -B build -G Ninja -DCMAKE_CXX_COMPILER=clang++ -DCMAKE_C_COMPILER=clang -DCMAKE_BUILD_TYPE=Release
+            cmake --build build --parallel 3 --target cafe-recomp cafe-census cafe-semgen wua_extract
+            cmake --build build --parallel 3 --target all
+            ctest --test-dir build --output-on-failure --timeout 90 --no-tests=error
+          '
+  windows-runtime:
+    runs-on: windows-2022
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: Petexy/Golden-Fist-Launcher
+          ref: 7cb41fd8b50e68cb4034fdf22971927e1b1414aa
+          persist-credentials: false
+      - name: Préparer les cibles sans interface dans la copie temporaire
+        shell: pwsh
         run: |
-          set -eu
-          clang++ -std=c++20 -pthread -O2 -march=x86-64-v3 -Wno-unused-label -Iruntime/include tests/memory_model_test.cpp -o build/model
-          clang++ -std=c++20 -O2 -Iruntime/src tests/memory_keeper_test.cpp -o build/keeper
-          timeout 30s build/model
-          timeout 30s build/keeper
+          python tools/setup_deps.py ZArchive
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          @'
+          from pathlib import Path
+          p=Path("CMakeLists.txt")
+          src=p.read_text(encoding="utf-8")
+          start=src.index("        add_subdirectory(launcher/windows)")
+          end=src.index("        add_executable(windows_host_smoke", start)
+          p.write_text(src[:start]+src[end:],encoding="utf-8")
+          '@ | python -
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          cmake -B build -G Ninja -DTTT2_TOOLS_ONLY=ON -DCMAKE_C_COMPILER=gcc -DCMAKE_CXX_COMPILER=g++ -DCMAKE_BUILD_TYPE=Release
+      - name: Vérifier les fichiers, la mémoire et les services Windows sur données synthétiques
+        run: |
+          cmake --build build --parallel 3 --target windows_host_smoke windows_memory_smoke windows_vfs_smoke
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          ctest --test-dir build --output-on-failure --timeout 90 --no-tests=error
+      - name: Construire les outils et le noyau Windows
+        if: ${{ !cancelled() }}
+        run: cmake --build build --parallel 3 --target cafe-recomp cafe-census cafe-semgen wua_extract windows_runtime_core
