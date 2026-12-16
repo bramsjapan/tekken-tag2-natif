@@ -429,11 +429,22 @@ def emit_sparse_functions(funcs: dict[int,bytes], entry: int, permit_dynamic=Tru
                     lines.append(f"  for (u32 j=0; j<{n}u; ++j) s->r[{d}u+j]=ppc_load_word(ptrs{i}[j]);")
                 else:
                     lines.append(f"  for (u32 j=0; j<{n}u; ++j) ppc_store_word(ptrs{i}[j],s->r[{d}u+j]);")
-            elif w >> 26 in (50,54,55):
+            elif w >> 26 == 63 and ((w >> 1) & 1023) in (40,72,136,264):
+                # Scalar, non-record forms only. Never pass a signalling NaN
+                # through host floating point, even when source == destination.
+                if a or (w & 1):
+                    raise ValueError("reserved field or unsupported FPR record form")
+                source=(w >> 11) & 31
+                suffix={40:" ^ 0x8000000000000000ull",   # fneg
+                        72:"",                           # fmr
+                        136:" | 0x8000000000000000ull",  # fnabs
+                        264:" & 0x7fffffffffffffffull"}  # fabs
+                lines.append(f"  s->fpr[{d}] = s->fpr[{source}]{suffix[(w >> 1) & 1023]};")
+            elif w >> 26 in (50,51,54,55):
                 op=w>>26
-                load=op==50
-                if op==55 and not a:
-                    raise ValueError("invalid base register for floating update-form store")
+                load=op in (50,51)
+                if op in (51,55) and not a:
+                    raise ValueError("invalid base register for floating update-form transfer")
                 src=f"s->r[{a}]" if a else "0u"
                 imm=((w&0xffff)^0x8000)-0x8000
                 mode="PPC_READ" if load else "PPC_WRITE"
@@ -446,7 +457,7 @@ def emit_sparse_functions(funcs: dict[int,bytes], entry: int, permit_dynamic=Tru
                 else:
                     lines += [f"  ppc_store_word(hi{i},(u32)(s->fpr[{d}]>>32));",
                               f"  ppc_store_word(lo{i},(u32)s->fpr[{d}]);"]
-                if op==55:
+                if op in (51,55):
                     lines.append(f"  s->r[{a}]=addr{i};")
             elif w >> 26 == 38 or (w & 0xfc0007ff) == 0x7c0001ae:
                 src=f"s->r[{a}]" if a else "0u"
