@@ -106,7 +106,7 @@ def generate(rpx, plan_path, work):
             raise ValueError("incomplete checkpoint batch") from exc
         except (OSError, ValueError, RecursionError) as exc:
             raise ValueError(f"batch through block {index} ({dest.name}): {exc}") from exc
-        with dest.open("x", encoding="utf-8") as stream:
+        with dest.open("x", encoding="utf-8", newline="\n") as stream:
             stream.write(source)
     return sources, harness
 
