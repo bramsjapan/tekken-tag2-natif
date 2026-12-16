@@ -20,7 +20,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-          ref: 77849a0a453d84f67e52a2cf2b25c4368b4b0274
+          ref: 44c6731efd85e47c86ddbc16941a5960e15aef36
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
@@ -48,7 +48,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-          ref: 77849a0a453d84f67e52a2cf2b25c4368b4b0274
+          ref: 44c6731efd85e47c86ddbc16941a5960e15aef36
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
@@ -87,5 +87,51 @@ jobs:
                      'test_two_blocks_real_cli', 'test_nonzero_harness'}
           skipped = {case.id().split('.')[-1] for case, reason in result.skipped}
           sys.exit(0 if result.wasSuccessful() and skipped <= allowed and result.testsRun - len(result.skipped) >= 163 else 1)
+          '@ | python -B -
+          exit $LASTEXITCODE
+      - name: Vérifier les limites de pile et les écritures refusées
+        if: ${{ !cancelled() }}
+        shell: pwsh
+        run: |
+          $env:CC = (Get-Command gcc.exe -ErrorAction Stop).Source
+          @'
+          import sys
+          sys.path.insert(0, 'tests')
+          from check_stack import StackTests, words, form, BLR
+          # stwu r1,-16(r1) puis retour. Vérifier la pile et les sentinelles.
+          StackTests().native(words(form(37,1,1,-16), BLR), {0x1000:8}, r"""
+          #include "ppc_state.h"
+          #include <string.h>
+          #include <stdio.h>
+          extern int guest_calls(State *);
+          int main(void) {
+              const u32 bases[] = {0, 0x7ffffff0u, 0xffffffc0u};
+              unsigned ok=0, denied=0;
+              for (unsigned b=0;b<3;b++)
+              for (unsigned n=1;n<=64;n++)
+              for (unsigned perm=1;perm<=3;perm++)
+              for (int off=-4;off<=68;off++) {
+                  u8 buf[80], expected[80];
+                  memset(buf,0x5a,sizeof buf);
+                  memcpy(expected,buf,sizeof buf);
+                  PpcRegion region={buf+8,bases[b],n,perm};
+                  State s={.regions=&region,.region_count=1};
+                  u32 target=bases[b]+(u32)off, old=target+16u;
+                  s.r[1]=old;
+                  int valid=off>=0 && (unsigned)off+4<=n && !(target&3u) && (perm&PPC_WRITE);
+                  if(valid) {
+                      for(unsigned k=0;k<4;k++) expected[8+off+k]=(u8)(old>>(24-8*k));
+                      ++ok;
+                  } else ++denied;
+                  if(guest_calls(&s)!=(valid?0:-1) || s.r[1]!=(valid?target:old) ||
+                     memcmp(buf,expected,sizeof buf)) {
+                      fprintf(stderr,"base=%08x n=%u perm=%u offset=%d\n",bases[b],n,perm,off);
+                      return 1;
+                  }
+              }
+              printf("Stack boundary checks: %u accepted, %u refused\n",ok,denied);
+              return ok+denied==42048u ? 0 : 2;
+          }
+          """)
           '@ | python -B -
           exit $LASTEXITCODE
